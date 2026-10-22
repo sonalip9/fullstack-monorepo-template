@@ -4,11 +4,18 @@ updates:
   # pnpm uses the "npm" ecosystem value. Dependabot supports pnpm workspace
   # catalogs (GitHub changelog, 2025-02-04), so catalog entries in
   # pnpm-workspace.yaml are updated too. Its docs list pnpm v7 to v10 as
-  # supported, and this repo uses pnpm 12: check the first Dependabot PRs.
+  # supported, and this repo uses pnpm 12: its first PRs updated catalog entries.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # typescript-eslint 8.x supports TypeScript below 6.1 only (lint fails on 7.0).
+      # Remove this when a typescript-eslint release supports the next TypeScript.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
     groups:
       minor-and-patch:
         update-types:
