@@ -1,0 +1,4 @@
+{
+  "extends": "@template/config/tsconfig.react.json",
+  "include": ["src", "eslint.config.js"]
+}
