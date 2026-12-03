@@ -15,8 +15,18 @@ catalog:
   '@nestjs/core': 12.2.0
   '@nestjs/platform-express': 12.2.0
   '@nestjs/testing': 12.2.0
+  # One Tamagui version for every @tamagui/* package.
+  '@tamagui/core': 3.3.3
   '@types/node': ^26.6.5
+  '@types/react': ^19.3.3
   eslint: ^10.13.0
+  # Expo SDK 58 pins react and react-dom to 19.3.0 (bundledNativeModules.json).
+  # Next.js accepts any React 19, so both apps share this one copy.
+  react: 19.3.0
+  react-dom: 19.3.0
+  # The version Expo SDK 58 is built and tested against.
+  react-native: 0.88.1
+  react-native-web: 0.21.4
   typescript: ~6.0.3
   typescript-eslint: ^8.71.2
   vitest: 5.0.5
