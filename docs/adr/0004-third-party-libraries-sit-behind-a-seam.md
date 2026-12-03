@@ -18,5 +18,5 @@ A library that many files import is hard to replace. The template adds libraries
 
 ## Consequences
 
-- v0.1.0 adopts no library that needs a seam, so it adds only the swap notes. The first one arrives with the database layer.
+- v0.1.0 adopts no library that needs a seam, so it adds only the swap notes. The first one arrives with the UI package in v0.2.0: Tamagui behind `packages/ui/src/adapter` ([ADR-0005](0005-ui-package-and-tamagui-adapter.md)).
 - Each seam costs one small module and one lint rule.
