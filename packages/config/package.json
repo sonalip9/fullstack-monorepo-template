@@ -6,7 +6,8 @@
   "exports": {
     "./eslint": "./eslint/index.js",
     "./tsconfig.base.json": "./tsconfig.base.json",
-    "./tsconfig.nest.json": "./tsconfig.nest.json"
+    "./tsconfig.nest.json": "./tsconfig.nest.json",
+    "./tsconfig.react.json": "./tsconfig.react.json"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",
