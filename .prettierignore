@@ -3,3 +3,6 @@ dist
 .turbo
 coverage
 pnpm-lock.yaml
+.next
+.expo
+next-env.d.ts
