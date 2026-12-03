@@ -1,0 +1,9 @@
+{
+  "extends": "@template/config/tsconfig.react.json",
+  "compilerOptions": {
+    "incremental": true,
+    "plugins": [{ "name": "next" }]
+  },
+  "include": ["next-env.d.ts", "src", ".next/types/**/*.ts", "next.config.ts", "eslint.config.js"],
+  "exclude": ["node_modules"]
+}
