@@ -2,7 +2,7 @@
   "name": "fullstack-monorepo-template",
   "private": true,
   "version": "0.1.0",
-  "description": "Fullstack TypeScript monorepo template: pnpm, Turborepo, NestJS.",
+  "description": "Fullstack TypeScript monorepo template: pnpm, Turborepo, NestJS, Next.js, Expo and Tamagui.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.14.0",
@@ -10,7 +10,8 @@
     "node": ">=24.15.0"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --filter=!@template/mobile",
+    "dev:mobile": "pnpm --filter @template/mobile dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
