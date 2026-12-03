@@ -12,6 +12,8 @@
   "scripts": {
     "dev": "turbo run dev --filter=!@template/mobile",
     "dev:mobile": "pnpm --filter @template/mobile dev",
+    "dev:secrets": "doppler run -- pnpm dev",
+    "secrets:setup": "doppler setup --no-interactive",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
