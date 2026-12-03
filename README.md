@@ -74,6 +74,10 @@ The API checks its environment at startup and names every missing or invalid var
 
 Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 bucket for state, a tested `environment` module that creates a Neon project, and one folder per environment (`dev`, `stg`, `prd`). The CI job checks formatting, validates every folder and runs the module's tests without any credentials. The API's free Render services are described in `render.yaml`. Setup steps are in [infra/README.md](infra/README.md).
 
+## Releasing
+
+GitHub Actions deploys staging after every green push to `main`. Production is released by hand with a tag or SHA, and there is a rollback workflow. Migrations run before each deploy. The steps, and what a rollback does not undo, are in [docs/releasing.md](docs/releasing.md).
+
 ## Database
 
 `DATABASE_URL` is the connection string the API uses. On Neon, copy the pooled string (the host ends in `-pooler`). Neon recommends a direct connection for migrations, so also set `DIRECT_URL` to the direct string. The Prisma CLI reads `DIRECT_URL` first and falls back to `DATABASE_URL`. Use a separate Neon branch for development.
@@ -195,7 +199,7 @@ pnpm turbo run build --filter=@template/api
 ## Docs
 
 - [Architecture decisions](docs/adr)
-- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md), [infrastructure as code](docs/swapping/infrastructure-as-code.md), [hosting](docs/swapping/hosting.md)
+- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md), [infrastructure as code](docs/swapping/infrastructure-as-code.md), [hosting](docs/swapping/hosting.md), [CI/CD](docs/swapping/ci-cd.md)
 
 ## License
 
