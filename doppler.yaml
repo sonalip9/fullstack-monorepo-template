@@ -1,6 +1,10 @@
 # Tells the Doppler CLI which project and config this repository uses.
 # `pnpm secrets:setup` reads it, so nobody picks a config by hand.
-# Replace `template` with your own Doppler project name.
+# Replace the project names with your own Doppler projects.
 setup:
   - project: template
     config: dev
+  # Terraform credentials live in their own project, so the app's configs never hold them.
+  - project: template-infra
+    config: dev
+    path: infra

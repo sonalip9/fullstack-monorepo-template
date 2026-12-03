@@ -9,3 +9,8 @@ coverage
 .DS_Store
 apps/api/src/database/prisma/generated
 .neon
+.terraform
+terraform.tfstate
+terraform.tfstate.*
+*.tfplan
+infra/envs/backend.hcl
