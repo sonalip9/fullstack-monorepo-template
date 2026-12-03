@@ -1,6 +1,6 @@
 # AGENTS.md
 
-TypeScript monorepo: pnpm workspaces, Turborepo, NestJS API, Next.js web app, Expo mobile app, Tamagui UI package. ESM everywhere.
+TypeScript monorepo: pnpm workspaces, Turborepo, NestJS API with Prisma on Postgres, Next.js web app, Expo mobile app, Tamagui UI package. ESM everywhere.
 
 ## Commands
 
@@ -14,7 +14,7 @@ Run from the repository root.
 
 ## Layout
 
-- `apps/api`: NestJS app (`@template/api`). CORS allows one origin, `CORS_ORIGIN` (default `http://localhost:3001`).
+- `apps/api`: NestJS app (`@template/api`). CORS allows one origin, `CORS_ORIGIN` (default `http://localhost:3001`). `src/notes` holds the domain (service, controller, `NotesRepository` port, in-memory fake). `src/database/prisma` is the only folder that imports Prisma. Reads `DATABASE_URL` from `apps/api/.env`.
 - `apps/web`: Next.js App Router app (`@template/web`). Reads `NEXT_PUBLIC_API_URL`.
 - `apps/mobile`: Expo app with a plain `App.tsx` (`@template/mobile`). Reads `EXPO_PUBLIC_API_URL`.
 - `packages/types`: API contracts, types only (`@template/types`). Built to `dist/`.
@@ -32,9 +32,11 @@ Run from the repository root.
 - The API URL depends on where an app runs: `localhost` for the browser and the iOS Simulator, `10.0.2.2` for the Android emulator, the computer's LAN IP for a phone.
 - A library that carries behavior goes behind a seam: a project-owned module, one adapter folder, a `no-restricted-imports` rule and a `docs/swapping/` note. See [ADR-0004](docs/adr/0004-third-party-libraries-sit-behind-a-seam.md). Do not wrap NestJS, Turborepo, pnpm or dev tooling.
 - Commits: `type(scope): subject`. One concern per commit. Lowercase subject, no trailing period, 72 characters at most. commitlint enforces it.
+- Only `apps/api/src/database/prisma` and `apps/api/prisma.config.ts` import `@prisma/*`, `prisma` or the generated client. Services depend on a repository port. ESLint enforces it. New repository adapters must pass `test/*.contract.ts`.
+- Change the schema with `pnpm --filter @template/api db:migrate` and commit the generated SQL in `apps/api/prisma/migrations`. The generated client is not committed.
 - Do not commit secrets, real resource IDs or personal data.
 
 ## Tests
 
-- API: Vitest with `unplugin-swc` (Nest needs decorator metadata). Unit tests: `src/**/*.spec.ts`. E2E: `test/**/*.e2e-spec.ts`.
+- API: Vitest with `unplugin-swc` (Nest needs decorator metadata). Unit tests: `src/**/*.spec.ts`. E2E: `test/**/*.e2e-spec.ts` (they swap in the in-memory repository). Contract tests: `test/**/*.contract.ts`; the Prisma half needs `DATABASE_URL` and a migrated database.
 - UI: Vitest with jsdom and `react-native` aliased to `react-native-web`. Tests: `src/**/*.test.tsx`.

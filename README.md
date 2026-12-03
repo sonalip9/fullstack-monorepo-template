@@ -4,10 +4,11 @@ A TypeScript monorepo you can build a fullstack app on: pnpm workspaces, Turbore
 
 It accompanies the blog series **Build, Measure, Learn: Tech & Data** on Hashnode. Each post adds one layer and gets one git tag, so you can check out the exact state a post describes.
 
-| Tag      | Adds                                                          |
-| -------- | ------------------------------------------------------------- |
-| `v0.1.0` | Monorepo foundation and NestJS API                            |
-| `v0.2.0` | Next.js and Expo apps with a shared Tamagui UI (this version) |
+| Tag      | Adds                                                             |
+| -------- | ---------------------------------------------------------------- |
+| `v0.1.0` | Monorepo foundation and NestJS API                               |
+| `v0.2.0` | Next.js and Expo apps with a shared Tamagui UI                   |
+| `v0.3.0` | Neon Postgres and Prisma behind a repository port (this version) |
 
 ## Why a monorepo
 
@@ -17,12 +18,15 @@ The API and its clients share types, lint rules and TypeScript settings. In one 
 
 - Node.js 24.15.0 or newer (see `.node-version`)
 - pnpm 12.14.0 (`packageManager` in `package.json`). Run `corepack enable` and the right version is used.
+- A Postgres database for the API. Either a free [Neon](https://neon.com) project or any local Postgres.
 - For the mobile app, one of: a phone with [Expo Go](https://expo.dev/go), the iOS Simulator (Xcode, macOS only), an Android emulator (Android Studio), or a browser (Expo's web target).
 
 ## Quick start
 
 ```bash
 pnpm install
+cp apps/api/.env.example apps/api/.env   # then set DATABASE_URL
+pnpm --filter @template/api db:migrate   # create the tables
 pnpm dev
 ```
 
@@ -34,6 +38,25 @@ curl localhost:3000/health
 ```
 
 Set `PORT` to use another port for the API.
+
+The API also stores notes. `POST /notes` with `{"title": "..."}` creates one, `GET /notes` lists them, newest first:
+
+```bash
+curl -X POST localhost:3000/notes -H 'content-type: application/json' -d '{"title":"hello"}'
+curl localhost:3000/notes
+```
+
+## Database
+
+`DATABASE_URL` is the connection string the API uses. On Neon, copy the pooled string (the host ends in `-pooler`). Neon recommends a direct connection for migrations, so also set `DIRECT_URL` to the direct string. The Prisma CLI reads `DIRECT_URL` first and falls back to `DATABASE_URL`. Use a separate Neon branch for development.
+
+| Script                                    | What it does                                             |
+| ----------------------------------------- | -------------------------------------------------------- |
+| `pnpm --filter @template/api db:migrate`  | Create and apply a migration from `schema.prisma`        |
+| `pnpm --filter @template/api db:deploy`   | Apply committed migrations (CI and deploys)              |
+| `pnpm --filter @template/api db:generate` | Regenerate the Prisma client (Turborepo runs it for you) |
+
+Tests need no database, except the Prisma half of the repository contract test, which runs when `DATABASE_URL` is set. Point it at a throwaway database, because it inserts rows.
 
 Start the mobile app in another terminal. Expo's dev server is interactive: scan the QR code with Expo Go, or press `i` (iOS Simulator), `a` (Android emulator) or `w` (web).
 
@@ -78,7 +101,7 @@ flowchart TD
   root --> packages
   root --> docs
   root --> ci[".github/workflows/ci.yml"]
-  apps --> api["apps/api<br/>NestJS, GET /health"]
+  apps --> api["apps/api<br/>NestJS, /health, /notes"]
   apps --> web["apps/web<br/>Next.js, port 3001"]
   apps --> mobile["apps/mobile<br/>Expo"]
   packages --> types["packages/types<br/>@template/types"]
@@ -86,7 +109,8 @@ flowchart TD
   packages --> config["packages/config<br/>@template/config"]
   docs --> adr["docs/adr"]
   docs --> swapping["docs/swapping"]
-  api -->|imports HealthResponse| types
+  api -->|imports HealthResponse, Note| types
+  api -->|Prisma adapter| db[("Postgres, Neon")]
   web -->|HealthCard| ui
   mobile -->|HealthCard| ui
   web -->|GET /health| api
@@ -109,7 +133,7 @@ Run from the repository root. Turborepo runs each one in every package that defi
 | `pnpm build`      | Compile the API and types to `dist/`, the web app to `.next/` |
 | `pnpm lint`       | ESLint in every package                                       |
 | `pnpm typecheck`  | `tsc --noEmit` in every package                               |
-| `pnpm test`       | Vitest (API unit and e2e, UI component tests)                 |
+| `pnpm test`       | Vitest (API unit, e2e and contract tests, UI component tests) |
 | `pnpm check`      | `lint`, `typecheck`, `test` and `build` in one run            |
 | `pnpm format`     | Prettier over the whole repo                                  |
 
@@ -124,6 +148,7 @@ pnpm turbo run build --filter=@template/api
 - **Pre-commit** (husky + lint-staged): ESLint and Prettier on staged files, then `pnpm typecheck`. The typecheck covers the whole repo, so commits take a few seconds longer. For a work-in-progress commit, skip the hooks with `git commit --no-verify`.
 - **Commit message** (commitlint): [Conventional Commits](https://www.conventionalcommits.org), lowercase subject, no trailing period, 72 characters at most.
 - **Tamagui imports are restricted** (ESLint `no-restricted-imports`): apps import `@template/ui`, and only `packages/ui/src/adapter` imports Tamagui.
+- **Prisma imports are restricted** the same way: services depend on a repository port, and only `apps/api/src/database/prisma` imports Prisma.
 - **Install scripts are denied** in `pnpm-workspace.yaml` (`allowBuilds`). Allow one only after checking that the package needs it.
 
 ## Use it as your own
@@ -140,7 +165,7 @@ pnpm turbo run build --filter=@template/api
 ## Docs
 
 - [Architecture decisions](docs/adr)
-- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md)
+- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md)
 
 ## License
 
