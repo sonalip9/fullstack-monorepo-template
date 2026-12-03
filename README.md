@@ -4,11 +4,12 @@ A TypeScript monorepo you can build a fullstack app on: pnpm workspaces, Turbore
 
 It accompanies the blog series **Build, Measure, Learn: Tech & Data** on Hashnode. Each post adds one layer and gets one git tag, so you can check out the exact state a post describes.
 
-| Tag      | Adds                                                             |
-| -------- | ---------------------------------------------------------------- |
-| `v0.1.0` | Monorepo foundation and NestJS API                               |
-| `v0.2.0` | Next.js and Expo apps with a shared Tamagui UI                   |
-| `v0.3.0` | Neon Postgres and Prisma behind a repository port (this version) |
+| Tag      | Adds                                                     |
+| -------- | -------------------------------------------------------- |
+| `v0.1.0` | Monorepo foundation and NestJS API                       |
+| `v0.2.0` | Next.js and Expo apps with a shared Tamagui UI           |
+| `v0.3.0` | Neon Postgres and Prisma behind a repository port        |
+| `v0.4.0` | Secrets in Doppler and a typed API config (this version) |
 
 ## Why a monorepo
 
@@ -45,6 +46,20 @@ The API also stores notes. `POST /notes` with `{"title": "..."}` creates one, `G
 curl -X POST localhost:3000/notes -H 'content-type: application/json' -d '{"title":"hello"}'
 curl localhost:3000/notes
 ```
+
+## Secrets
+
+Secrets live in [Doppler](https://www.doppler.com) (free for 3 users). Local development reads them without a file:
+
+```bash
+doppler login
+pnpm secrets:setup   # reads doppler.yaml (project "template", config "dev")
+pnpm dev:secrets     # doppler run -- pnpm dev
+```
+
+Create the project and its `dev`, `stg` and `prd` configs in Doppler first and add `DATABASE_URL` (and `DIRECT_URL` for Neon). Rename the project in `doppler.yaml` to yours. Without Doppler, copy `apps/api/.env.example` to `apps/api/.env`: real environment variables win over the file.
+
+The API checks its environment at startup and names every missing or invalid variable in one error. It never prints a value.
 
 ## Database
 
@@ -126,16 +141,17 @@ flowchart TD
 
 Run from the repository root. Turborepo runs each one in every package that defines it, in dependency order, and caches the result.
 
-| Script            | What it does                                                  |
-| ----------------- | ------------------------------------------------------------- |
-| `pnpm dev`        | Start the API (port 3000) and the web app (port 3001)         |
-| `pnpm dev:mobile` | Start the Expo dev server (interactive)                       |
-| `pnpm build`      | Compile the API and types to `dist/`, the web app to `.next/` |
-| `pnpm lint`       | ESLint in every package                                       |
-| `pnpm typecheck`  | `tsc --noEmit` in every package                               |
-| `pnpm test`       | Vitest (API unit, e2e and contract tests, UI component tests) |
-| `pnpm check`      | `lint`, `typecheck`, `test` and `build` in one run            |
-| `pnpm format`     | Prettier over the whole repo                                  |
+| Script             | What it does                                                  |
+| ------------------ | ------------------------------------------------------------- |
+| `pnpm dev`         | Start the API (port 3000) and the web app (port 3001)         |
+| `pnpm dev:mobile`  | Start the Expo dev server (interactive)                       |
+| `pnpm dev:secrets` | `pnpm dev` with secrets injected by Doppler                   |
+| `pnpm build`       | Compile the API and types to `dist/`, the web app to `.next/` |
+| `pnpm lint`        | ESLint in every package                                       |
+| `pnpm typecheck`   | `tsc --noEmit` in every package                               |
+| `pnpm test`        | Vitest (API unit, e2e and contract tests, UI component tests) |
+| `pnpm check`       | `lint`, `typecheck`, `test` and `build` in one run            |
+| `pnpm format`      | Prettier over the whole repo                                  |
 
 Limit a run to one package and what it depends on:
 
@@ -165,7 +181,7 @@ pnpm turbo run build --filter=@template/api
 ## Docs
 
 - [Architecture decisions](docs/adr)
-- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md)
+- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md)
 
 ## License
 
