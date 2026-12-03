@@ -1,12 +1,13 @@
 # fullstack-monorepo-template
 
-A TypeScript monorepo you can build a fullstack app on: pnpm workspaces, Turborepo, a NestJS API, shared config and shared types, git hooks and CI. Click **Use this template** and you start with a working `GET /health`.
+A TypeScript monorepo you can build a fullstack app on: pnpm workspaces, Turborepo, a NestJS API, a Next.js web app, an Expo mobile app, a shared Tamagui UI package, shared config and shared types, git hooks and CI. Click **Use this template** and you start with a working `GET /health`, shown in the browser and on a phone by the same `HealthCard`.
 
 It accompanies the blog series **Build, Measure, Learn: Tech & Data** on Hashnode. Each post adds one layer and gets one git tag, so you can check out the exact state a post describes.
 
-| Tag      | Adds                                              |
-| -------- | ------------------------------------------------- |
-| `v0.1.0` | Monorepo foundation and NestJS API (this version) |
+| Tag      | Adds                                                          |
+| -------- | ------------------------------------------------------------- |
+| `v0.1.0` | Monorepo foundation and NestJS API                            |
+| `v0.2.0` | Next.js and Expo apps with a shared Tamagui UI (this version) |
 
 ## Why a monorepo
 
@@ -16,6 +17,7 @@ The API and its clients share types, lint rules and TypeScript settings. In one 
 
 - Node.js 24.15.0 or newer (see `.node-version`)
 - pnpm 12.14.0 (`packageManager` in `package.json`). Run `corepack enable` and the right version is used.
+- For the mobile app, one of: a phone with [Expo Go](https://expo.dev/go), the iOS Simulator (Xcode, macOS only), an Android emulator (Android Studio), or a browser (Expo's web target).
 
 ## Quick start
 
@@ -24,14 +26,42 @@ pnpm install
 pnpm dev
 ```
 
-In another terminal:
+`pnpm dev` starts the API on port 3000 and the web app on port 3001. Open http://localhost:3001 to see the `HealthCard` filled from the API, or call the API directly:
 
 ```bash
 curl localhost:3000/health
 # {"status":"ok","timestamp":"2026-10-19T16:48:03.366Z"}
 ```
 
-Set `PORT` to use another port.
+Set `PORT` to use another port for the API.
+
+Start the mobile app in another terminal. Expo's dev server is interactive: scan the QR code with Expo Go, or press `i` (iOS Simulator), `a` (Android emulator) or `w` (web).
+
+```bash
+pnpm dev:mobile
+```
+
+## Running the apps against the API
+
+Each app reads the API address from an environment variable. Copy its `.env.example` to `.env` to change it.
+
+| App           | Variable              | Default                 |
+| ------------- | --------------------- | ----------------------- |
+| `apps/web`    | `NEXT_PUBLIC_API_URL` | `http://localhost:3000` |
+| `apps/mobile` | `EXPO_PUBLIC_API_URL` | `http://localhost:3000` |
+
+`localhost` means the device the app runs on. That is your computer for the browser and the iOS Simulator, but not for a phone or the Android emulator:
+
+| Where the mobile app runs | `EXPO_PUBLIC_API_URL`                                       |
+| ------------------------- | ----------------------------------------------------------- |
+| iOS Simulator             | `http://localhost:3000`                                     |
+| Android emulator          | `http://10.0.2.2:3000` (the emulator's alias for your host) |
+| Phone on the same Wi-Fi   | `http://<your computer's LAN IP>:3000`                      |
+| Web target (`w`)          | `http://localhost:3000`                                     |
+
+Restart `pnpm dev:mobile` after changing `.env`.
+
+The browser enforces CORS, so the API allows one origin, set by `CORS_ORIGIN` (default `http://localhost:3001`, the web app). Native apps are not subject to CORS. To try the Expo web target, start the API with `CORS_ORIGIN=http://localhost:8081 pnpm dev`.
 
 Before you push, run everything CI runs:
 
@@ -49,28 +79,39 @@ flowchart TD
   root --> docs
   root --> ci[".github/workflows/ci.yml"]
   apps --> api["apps/api<br/>NestJS, GET /health"]
+  apps --> web["apps/web<br/>Next.js, port 3001"]
+  apps --> mobile["apps/mobile<br/>Expo"]
   packages --> types["packages/types<br/>@template/types"]
+  packages --> ui["packages/ui<br/>@template/ui, Tamagui adapter"]
   packages --> config["packages/config<br/>@template/config"]
   docs --> adr["docs/adr"]
   docs --> swapping["docs/swapping"]
   api -->|imports HealthResponse| types
+  web -->|HealthCard| ui
+  mobile -->|HealthCard| ui
+  web -->|GET /health| api
+  mobile -->|GET /health| api
+  ui -->|imports HealthResponse| types
   api -->|extends lint and tsconfig| config
-  types -->|extends tsconfig| config
+  ui -->|extends React lint and tsconfig| config
 ```
+
+`apps/web` and `apps/mobile` extend the same React presets as `packages/ui`.
 
 ## Scripts
 
 Run from the repository root. Turborepo runs each one in every package that defines it, in dependency order, and caches the result.
 
-| Script           | What it does                                       |
-| ---------------- | -------------------------------------------------- |
-| `pnpm dev`       | Start the API in watch mode                        |
-| `pnpm build`     | Compile every package to `dist/`                   |
-| `pnpm lint`      | ESLint in every package                            |
-| `pnpm typecheck` | `tsc --noEmit` in every package                    |
-| `pnpm test`      | Vitest (unit and e2e)                              |
-| `pnpm check`     | `lint`, `typecheck`, `test` and `build` in one run |
-| `pnpm format`    | Prettier over the whole repo                       |
+| Script            | What it does                                                  |
+| ----------------- | ------------------------------------------------------------- |
+| `pnpm dev`        | Start the API (port 3000) and the web app (port 3001)         |
+| `pnpm dev:mobile` | Start the Expo dev server (interactive)                       |
+| `pnpm build`      | Compile the API and types to `dist/`, the web app to `.next/` |
+| `pnpm lint`       | ESLint in every package                                       |
+| `pnpm typecheck`  | `tsc --noEmit` in every package                               |
+| `pnpm test`       | Vitest (API unit and e2e, UI component tests)                 |
+| `pnpm check`      | `lint`, `typecheck`, `test` and `build` in one run            |
+| `pnpm format`     | Prettier over the whole repo                                  |
 
 Limit a run to one package and what it depends on:
 
@@ -82,6 +123,7 @@ pnpm turbo run build --filter=@template/api
 
 - **Pre-commit** (husky + lint-staged): ESLint and Prettier on staged files, then `pnpm typecheck`. The typecheck covers the whole repo, so commits take a few seconds longer. For a work-in-progress commit, skip the hooks with `git commit --no-verify`.
 - **Commit message** (commitlint): [Conventional Commits](https://www.conventionalcommits.org), lowercase subject, no trailing period, 72 characters at most.
+- **Tamagui imports are restricted** (ESLint `no-restricted-imports`): apps import `@template/ui`, and only `packages/ui/src/adapter` imports Tamagui.
 - **Install scripts are denied** in `pnpm-workspace.yaml` (`allowBuilds`). Allow one only after checking that the package needs it.
 
 ## Use it as your own
@@ -98,7 +140,7 @@ pnpm turbo run build --filter=@template/api
 ## Docs
 
 - [Architecture decisions](docs/adr)
-- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md)
+- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md)
 
 ## License
 
