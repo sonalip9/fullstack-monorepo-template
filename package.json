@@ -1,7 +1,7 @@
 {
   "name": "fullstack-monorepo-template",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Fullstack TypeScript monorepo template: pnpm, Turborepo, NestJS, Next.js, Expo and Tamagui.",
   "license": "MIT",
   "type": "module",
