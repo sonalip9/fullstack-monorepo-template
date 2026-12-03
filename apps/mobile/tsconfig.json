@@ -1,0 +1,7 @@
+{
+  "extends": "@template/config/tsconfig.react.json",
+  "compilerOptions": {
+    "customConditions": ["react-native"]
+  },
+  "include": ["App.tsx", "index.ts", "eslint.config.mjs"]
+}
