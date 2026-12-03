@@ -1,3 +1,7 @@
+# Neither provider needs credentials here: the tests plan against mocks.
+mock_provider "neon" {}
+mock_provider "render" {}
+
 run "names_a_dev_environment" {
   command = plan
 
@@ -20,6 +24,40 @@ run "names_a_dev_environment" {
     condition     = output.deletion_protection == false
     error_message = "Dev should not be deletion protected."
   }
+
+  assert {
+    condition     = neon_project.this.name == "template-dev"
+    error_message = "The Neon project should carry the environment name."
+  }
+}
+
+run "does_not_deploy_the_api_by_default" {
+  command = plan
+
+  variables {
+    project     = "template"
+    environment = "dev"
+  }
+
+  assert {
+    condition     = length(render_web_service.api) == 0
+    error_message = "No Render service should exist unless deploy_api is true."
+  }
+}
+
+run "deploys_staging_on_every_push" {
+  command = plan
+
+  variables {
+    project     = "template"
+    environment = "stg"
+    deploy_api  = true
+  }
+
+  assert {
+    condition     = render_web_service.api[0].runtime_source.native_runtime.auto_deploy == true
+    error_message = "Staging should deploy on every push."
+  }
 }
 
 run "protects_production" {
@@ -28,12 +66,36 @@ run "protects_production" {
   variables {
     project     = "template"
     environment = "prd"
+    deploy_api  = true
   }
 
   assert {
     condition     = output.deletion_protection == true
     error_message = "Production should be deletion protected."
   }
+
+  assert {
+    condition     = render_web_service.api[0].runtime_source.native_runtime.auto_deploy == false
+    error_message = "Production should not deploy on every push."
+  }
+
+  assert {
+    condition     = render_web_service.api[0].pre_deploy_command == "pnpm --filter @template/api db:deploy"
+    error_message = "Production should run migrations before each deploy."
+  }
+}
+
+run "rejects_a_free_render_plan" {
+  command = plan
+
+  variables {
+    project     = "template"
+    environment = "stg"
+    deploy_api  = true
+    render_plan = "free"
+  }
+
+  expect_failures = [var.render_plan]
 }
 
 run "rejects_an_unknown_environment" {
