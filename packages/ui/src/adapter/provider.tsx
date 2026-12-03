@@ -1,19 +1,19 @@
 import { TamaguiProvider } from '@tamagui/core';
 import type { ReactNode } from 'react';
+import { type ColorScheme, useSystemColorScheme } from './color-scheme';
 import { config } from './config';
-
-export type ColorScheme = 'light' | 'dark';
 
 export interface UIProviderProps {
   children: ReactNode;
-  /** Theme to start with. On the web, CSS follows the system theme even before hydration. */
+  /** Forces a theme. Without it, the provider follows the system theme. */
   colorScheme?: ColorScheme;
 }
 
 /** Wraps the app once at its root. Every `@template/ui` component needs it. */
-export function UIProvider({ children, colorScheme = 'light' }: UIProviderProps) {
+export function UIProvider({ children, colorScheme }: UIProviderProps) {
+  const systemScheme = useSystemColorScheme();
   return (
-    <TamaguiProvider config={config} defaultTheme={colorScheme}>
+    <TamaguiProvider config={config} defaultTheme={colorScheme ?? systemScheme}>
       {children}
     </TamaguiProvider>
   );
