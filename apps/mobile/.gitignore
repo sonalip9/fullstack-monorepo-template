@@ -1,0 +1,4 @@
+.expo
+# Native folders come from `expo prebuild` and are not committed.
+ios
+android
