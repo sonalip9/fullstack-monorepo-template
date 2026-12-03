@@ -3,13 +3,18 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { InMemoryNotesRepository } from '../src/notes/in-memory-notes.repository.js';
+import { NotesRepository } from '../src/notes/notes.repository.js';
 import { DEFAULT_CORS_ORIGIN, enableCors } from '../src/cors.js';
 
 describe('CORS', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(NotesRepository)
+      .useValue(new InMemoryNotesRepository())
+      .compile();
     app = moduleRef.createNestApplication();
     enableCors(app);
     await app.init();
