@@ -45,7 +45,7 @@ run "does_not_deploy_the_api_by_default" {
   }
 }
 
-run "deploys_staging_on_every_push" {
+run "never_deploys_on_its_own" {
   command = plan
 
   variables {
@@ -55,8 +55,8 @@ run "deploys_staging_on_every_push" {
   }
 
   assert {
-    condition     = render_web_service.api[0].runtime_source.native_runtime.auto_deploy == true
-    error_message = "Staging should deploy on every push."
+    condition     = render_web_service.api[0].runtime_source.native_runtime.auto_deploy == false
+    error_message = "Render should not deploy on its own. GitHub Actions starts every deploy."
   }
 }
 
@@ -76,7 +76,7 @@ run "protects_production" {
 
   assert {
     condition     = render_web_service.api[0].runtime_source.native_runtime.auto_deploy == false
-    error_message = "Production should not deploy on every push."
+    error_message = "Production should not deploy on its own."
   }
 
   assert {
