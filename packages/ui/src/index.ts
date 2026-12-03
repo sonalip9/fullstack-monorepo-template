@@ -4,3 +4,4 @@
 
 export { UIProvider, type ColorScheme, type UIProviderProps } from './adapter';
 export { HealthCard, type HealthCardProps } from './components/HealthCard';
+export { Screen, type ScreenProps } from './components/Screen';
