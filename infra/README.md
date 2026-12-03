@@ -123,7 +123,7 @@ Also set `CORS_ORIGIN` in each Doppler config to the web app's URL.
 | `stg`       | `template-stg` | `template-stg-api`, free plan | from CI, after each push |
 | `prd`       | `template-prd` | `template-prd-api`, free plan | from CI, on request      |
 
-Neither service deploys by itself (`autoDeployTrigger: "off"`): GitHub Actions deploys through the Render API. After step d, deploy once from the CLI: `render deploys create <service-id> --wait`.
+Neither service deploys by itself (`autoDeployTrigger: "off"`): GitHub Actions deploys through the Render API. After step d, deploy once from the CLI: `render deploys create <service-id> --wait`. Later deploys come from the workflows in [docs/releasing.md](../docs/releasing.md).
 
 ## Checks without credentials
 
