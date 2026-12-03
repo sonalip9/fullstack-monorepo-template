@@ -38,6 +38,7 @@
     "jsdom": "31.0.1",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-native": "catalog:",
     "react-native-web": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
