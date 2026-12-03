@@ -21,6 +21,7 @@ Run from the repository root.
 - `packages/types`: API contracts, types only (`@template/types`). Built to `dist/`.
 - `packages/ui`: shared components (`@template/ui`). Ships TypeScript source, no build. Tamagui lives in `src/adapter`.
 - `packages/config`: shared ESLint flat configs (`./eslint`, `./eslint/react`) and tsconfig presets (base, nest, react) (`@template/config`).
+- `infra`: Terraform. `bootstrap` (local state, creates the R2 state bucket), `modules/environment` (tested with `terraform test`), `envs/{dev,stg,prd}` (one state key each). Not part of `pnpm check`; CI has its own `terraform` job.
 - `docs/adr`: decisions. `docs/swapping`: how to replace a library or tool.
 
 ## Rules
@@ -36,6 +37,7 @@ Run from the repository root.
 - Only `apps/api/src/database/prisma` and `apps/api/prisma.config.ts` import `@prisma/*`, `prisma` or the generated client. Services depend on a repository port. ESLint enforces it. New repository adapters must pass `test/*.contract.ts`.
 - Change the schema with `pnpm --filter @template/api db:migrate` and commit the generated SQL in `apps/api/prisma/migrations`. The generated client is not committed.
 - The API reads the environment only through Nest's `ConfigService`, and `ConfigModule` checks it at startup with the `EnvironmentVariables` class (`apps/api/src/config/environment.ts`, `class-validator` decorators). Add a variable there, with a test, and to `apps/api/.env.example`. A variable a Turborepo task needs must be in that task's `env` or `passThroughEnv`. Error messages name variables, never values.
+- Terraform: pin providers exactly, commit `.terraform.lock.hcl`, never commit `*.tfstate`, `*.tfplan` or `backend.hcl`. Credentials come from environment variables (Doppler). Run `terraform fmt -recursive infra` before committing. Shared resources go in `infra/modules/`, not in `infra/envs/*`.
 - Do not commit secrets, real resource IDs or personal data.
 
 ## Tests
