@@ -1,4 +1,4 @@
-import { createTamagui, createTokens } from '@tamagui/core';
+import { createFont, createTamagui, createTokens, isWeb } from '@tamagui/core';
 
 // A small neutral token set. Components use these through `$` values ($4, $color).
 const tokens = createTokens({
@@ -44,10 +44,20 @@ const themes = {
   },
 };
 
+// The platform's own UI font: the system stack on the web, San Francisco or
+// Roboto on native.
+const body = createFont({
+  family: isWeb ? 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' : 'System',
+  size: { 3: 15, 5: 20 },
+  weight: { 4: '400', 6: '600', 7: '700' },
+});
+
 export const config = createTamagui({
   tokens,
   themes,
+  fonts: { body },
   settings: {
+    defaultFont: 'body',
     // On the web, emit @media (prefers-color-scheme) rules so the server-rendered
     // HTML already follows the system theme. No flash, no client script.
     shouldAddPrefersColorThemes: true,
