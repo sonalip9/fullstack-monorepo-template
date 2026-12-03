@@ -1,0 +1,38 @@
+# Releasing
+
+How code gets to staging and production, and how to undo a release. Decisions: [ADR-0010](adr/0010-github-actions-deploys-and-manual-production-releases.md).
+
+| Environment | Trigger                               | Gate                                           |
+| ----------- | ------------------------------------- | ---------------------------------------------- |
+| Staging     | Push to `main`                        | `check` and `terraform` jobs pass              |
+| Production  | Run **Release to production** by hand | Green `check` for that commit, optional review |
+
+## One-time setup (per environment)
+
+1. `terraform apply` in `infra/envs/stg` and `infra/envs/prd`, then read the service IDs: `terraform output api_service_id`.
+2. In GitHub, create the environments `staging` and `production` (Settings, Environments).
+3. In each, add a secret `RENDER_API_KEY` and a variable `RENDER_SERVICE_ID` (the service ID of that environment's service).
+4. On `production`, add yourself as a required reviewer if your plan allows it. Restrict its deployment branches and tags if you like.
+
+## Release to production
+
+1. Merge to `main` and let CI and the staging deploy finish. Check staging.
+2. Tag the release on `main` and push the tag (`git tag v0.7.1 && git push origin v0.7.1`).
+3. In the Actions tab, run **Release to production** with `ref` set to the tag.
+4. Approve the run if a reviewer is required. The workflow checks that CI passed for that commit, deploys it, runs the migrations before the switch (Render's pre-deploy command) and waits until the deploy is live.
+
+If the migration fails, the deploy fails and the old version keeps serving.
+
+## Roll back
+
+Run **Roll back production**. Leave `deploy_id` empty to go back to the previous live deploy, or paste a deploy ID from the Render dashboard.
+
+A rollback returns the code, not the database. The schema stays at the newer version, so:
+
+- Write every migration so the **previous** release still works with it: add a column before code uses it, and drop it one release after code stopped using it.
+- If a migration itself was the problem, fix it forward with a new migration and a new release.
+- Rollback needs the old build artifact. Render keeps a limited number of them, so an old deploy may not be available.
+
+## Pull request checks
+
+Every pull request runs `pnpm check` against a Postgres container, `pnpm test:scripts`, and the Terraform formatting, validation and module tests.
