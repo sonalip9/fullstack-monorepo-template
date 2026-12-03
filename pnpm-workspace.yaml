@@ -7,6 +7,10 @@ packages:
 allowBuilds:
   # Ships prebuilt binaries as optional dependencies; the script is not needed.
   '@swc/core': false
+  # Postinstall pre-downloads engine binaries. `prisma migrate` fetches the one
+  # it needs on first use, so the script is not needed.
+  '@prisma/engines': false
+  prisma: false
 
 # Shared dependency versions. Reference with "catalog:" instead of repeating
 # a version range in every package.
