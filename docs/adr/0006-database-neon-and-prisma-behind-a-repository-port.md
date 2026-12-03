@@ -39,5 +39,6 @@ Prisma is pinned to **7.10.1** (`prisma`, `@prisma/client`, `@prisma/adapter-pg`
 - Swapping the ORM rewrites `apps/api/src/database/prisma`, `database.module.ts` and the Prisma config. See [docs/swapping/database.md](../swapping/database.md).
 - Swapping the host changes only connection strings.
 - The Free plan scales compute to zero after 5 minutes, so the first request after a pause is slower.
+- Turborepo's strict env mode hides undeclared variables from tasks. `DATABASE_URL` is declared in the `test` task's `env` (so it is also part of the cache key) and in `dev`'s `passThroughEnv`. Without it the Prisma half of the contract test was skipped silently under `pnpm test`. On CI (`CI` set) a missing `DATABASE_URL` now fails the run instead of skipping.
 - CI needs a Postgres service container and runs `db:deploy` before the tests.
 - Neon-specific steps (creating the project and the dev branch, the pooled string) were not run against a real Neon project when this version was built. The code was verified against a local Postgres 16.
