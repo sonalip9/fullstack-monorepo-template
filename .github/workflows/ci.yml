@@ -43,3 +43,32 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - name: Test the environment module
+        working-directory: infra/modules/environment
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+      - name: Validate each environment
+        run: |
+          for env in dev stg prd; do
+            terraform -chdir=envs/$env init -backend=false -input=false
+            terraform -chdir=envs/$env validate
+          done
+      - name: Validate the bootstrap layer
+        run: |
+          terraform -chdir=bootstrap init -backend=false -input=false
+          terraform -chdir=bootstrap validate
