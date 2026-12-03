@@ -18,12 +18,13 @@
     "test": {
       "dependsOn": ["^build", "db:generate"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"],
-      "outputs": []
+      "outputs": [],
+      "env": ["DATABASE_URL"]
     },
     "dev": {
       "dependsOn": ["^build", "db:generate"],
       "cache": false,
-      "passThroughEnv": ["PORT", "CORS_ORIGIN"],
+      "passThroughEnv": ["PORT", "CORS_ORIGIN", "DATABASE_URL", "DIRECT_URL"],
       "persistent": true
     },
     "db:generate": {

@@ -41,6 +41,8 @@ function contract(name: string, make: () => NotesRepository, skip = false): void
 }
 
 const databaseUrl = process.env['DATABASE_URL'];
+// On CI a missing DATABASE_URL must fail the run, not skip half of the contract.
+const skipPrisma = !databaseUrl && !process.env['CI'];
 
 contract('in memory', () => new InMemoryNotesRepository());
-contract('prisma', () => new PrismaNotesRepository(databaseUrl ?? ''), !databaseUrl);
+contract('prisma', () => new PrismaNotesRepository(databaseUrl ?? ''), skipPrisma);
