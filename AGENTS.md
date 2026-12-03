@@ -10,6 +10,7 @@ Run from the repository root.
 - `pnpm check`: lint, typecheck, test and build. Run it before you finish a change.
 - `pnpm dev`: API on `PORT` (default 3000) and web app on 3001. `GET /health` returns `HealthResponse`.
 - `pnpm dev:mobile`: Expo dev server. Interactive, so it runs outside Turborepo.
+- `pnpm dev:secrets`: `pnpm dev` through `doppler run`. `pnpm secrets:setup` links the repo to the Doppler project in `doppler.yaml`.
 - `pnpm turbo run <task> --filter=<package>`: run one task for one package.
 
 ## Layout
@@ -34,6 +35,7 @@ Run from the repository root.
 - Commits: `type(scope): subject`. One concern per commit. Lowercase subject, no trailing period, 72 characters at most. commitlint enforces it.
 - Only `apps/api/src/database/prisma` and `apps/api/prisma.config.ts` import `@prisma/*`, `prisma` or the generated client. Services depend on a repository port. ESLint enforces it. New repository adapters must pass `test/*.contract.ts`.
 - Change the schema with `pnpm --filter @template/api db:migrate` and commit the generated SQL in `apps/api/prisma/migrations`. The generated client is not committed.
+- The API reads the environment only through Nest's `ConfigService`, and `ConfigModule` checks it at startup with the `EnvironmentVariables` class (`apps/api/src/config/environment.ts`, `class-validator` decorators). Add a variable there, with a test, and to `apps/api/.env.example`. A variable a Turborepo task needs must be in that task's `env` or `passThroughEnv`. Error messages name variables, never values.
 - Do not commit secrets, real resource IDs or personal data.
 
 ## Tests
