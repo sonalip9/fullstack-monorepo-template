@@ -37,6 +37,7 @@ Run from the repository root.
 - Only `apps/api/src/database/prisma` and `apps/api/prisma.config.ts` import `@prisma/*`, `prisma` or the generated client. Services depend on a repository port. ESLint enforces it. New repository adapters must pass `test/*.contract.ts`.
 - Change the schema with `pnpm --filter @template/api db:migrate` and commit the generated SQL in `apps/api/prisma/migrations`. The generated client is not committed.
 - The API reads the environment only through Nest's `ConfigService`, and `ConfigModule` checks it at startup with the `EnvironmentVariables` class (`apps/api/src/config/environment.ts`, `class-validator` decorators). Add a variable there, with a test, and to `apps/api/.env.example`. A variable a Turborepo task needs must be in that task's `env` or `passThroughEnv`. Error messages name variables, never values.
+- Terraform never handles secret values: Neon connection strings are ephemeral, and Doppler (not Terraform) writes secrets into Render. Do not add `doppler_secret` or any resource that puts a secret in state without a new ADR. Render plans are limited by a validation in the environment module.
 - Terraform: pin providers exactly, commit `.terraform.lock.hcl`, never commit `*.tfstate`, `*.tfplan` or `backend.hcl`. Credentials come from environment variables (Doppler). Run `terraform fmt -recursive infra` before committing. Shared resources go in `infra/modules/`, not in `infra/envs/*`.
 - Do not commit secrets, real resource IDs or personal data.
 

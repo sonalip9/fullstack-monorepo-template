@@ -72,7 +72,7 @@ The API checks its environment at startup and names every missing or invalid var
 
 ## Infrastructure
 
-Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 bucket for state, a tested `environment` module, and one folder per environment (`dev`, `stg`, `prd`). The CI job checks formatting, validates every folder and runs the module's tests without any credentials. Setup steps are in [infra/README.md](infra/README.md).
+Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 bucket for state, a tested `environment` module that creates a Neon project and, for `stg` and `prd`, a paid Render service, and one folder per environment (`dev`, `stg`, `prd`). The CI job checks formatting, validates every folder and runs the module's tests without any credentials. Setup steps are in [infra/README.md](infra/README.md).
 
 ## Database
 
@@ -195,7 +195,7 @@ pnpm turbo run build --filter=@template/api
 ## Docs
 
 - [Architecture decisions](docs/adr)
-- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md), [infrastructure as code](docs/swapping/infrastructure-as-code.md)
+- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md), [infrastructure as code](docs/swapping/infrastructure-as-code.md), [hosting](docs/swapping/hosting.md)
 
 ## License
 

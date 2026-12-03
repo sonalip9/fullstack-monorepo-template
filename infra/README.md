@@ -22,6 +22,9 @@ infra/
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `CLOUDFLARE_API_TOKEN`         | API token with Account → _Workers R2 Storage_ → _Edit_ (My Profile → API Tokens → Create Custom Token), to create the bucket |
 | `TF_VAR_CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                                                                                                   |
+| `NEON_API_KEY`                 | Neon API key (personal or organization) for the environment folders                                                          |
+| `RENDER_API_KEY`               | Render API key                                                                                                               |
+| `RENDER_OWNER_ID`              | Render workspace ID (starts with `usr-` or `tea-`)                                                                           |
 | `AWS_ACCESS_KEY_ID`            | Access Key ID of an R2 API token with object read and write on the bucket, for the state backend                             |
 | `AWS_SECRET_ACCESS_KEY`        | Secret Access Key of the same token                                                                                          |
 
@@ -63,13 +66,32 @@ doppler run -- terraform plan
 
 Each environment stores its state under its own key (`envs/dev/terraform.tfstate`), so a mistake in `dev` cannot touch `prd`.
 
+## 3. Create an environment
+
+```bash
+cd infra/envs/stg
+doppler run -- terraform apply
+terraform output
+```
+
+This creates the environment's Neon project and, where `deploy_api` is on, a Render web service. Then two steps by hand, once per environment, because Terraform never sees a secret:
+
+1. **Put the database URLs in Doppler.** Copy the pooled and the direct connection string from the Neon console into the `template` project's config for that environment (`DATABASE_URL` pooled, `DIRECT_URL` direct). The module outputs `neon_host_pooler` so you can check the host.
+2. **Sync Doppler to Render.** In Doppler, add the Render integration for that config and the `<project>-<env>-api` service. Doppler then writes the secrets into the service. The service's `env_vars` are ignored by Terraform for this reason.
+
+| Environment | Neon project   | Render service                   | Deploys                 |
+| ----------- | -------------- | -------------------------------- | ----------------------- |
+| `dev`       | `template-dev` | none (run the API locally)       |                         |
+| `stg`       | `template-stg` | `template-stg-api`, starter plan | on every push to `main` |
+| `prd`       | `template-prd` | `template-prd-api`, starter plan | on request (CI/CD part) |
+
 ## Checks without credentials
 
 These need no Cloudflare access and run in CI:
 
 ```bash
 terraform fmt -check -recursive infra
-cd infra/modules/environment && terraform init -backend=false && terraform validate && terraform test
+cd infra/modules/environment && terraform init -backend=false && terraform validate && terraform test   # downloads providers, needs no credentials
 ```
 
 ## Rules
