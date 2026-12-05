@@ -1,15 +1,15 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module.js';
+import type { EnvironmentVariables } from './config/environment.js';
 import { enableCors } from './cors.js';
-import { loadEnv } from './load-env.js';
 
 async function bootstrap(): Promise<void> {
-  loadEnv();
   const app = await NestFactory.create(AppModule);
-  enableCors(app, process.env['CORS_ORIGIN']);
-  const port = Number(process.env['PORT'] ?? 3000);
-  await app.listen(port);
+  const config = app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
+  enableCors(app, config.get('CORS_ORIGIN', { infer: true }));
+  await app.listen(config.get('PORT', { infer: true }));
 }
 
 void bootstrap();

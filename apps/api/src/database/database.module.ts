@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { EnvironmentVariables } from '../config/environment.js';
 import { NotesRepository } from '../notes/notes.repository.js';
 import { PrismaNotesRepository } from './prisma/prisma-notes.repository.js';
 
@@ -10,11 +12,9 @@ import { PrismaNotesRepository } from './prisma/prisma-notes.repository.js';
   providers: [
     {
       provide: NotesRepository,
-      useFactory: () => {
-        const url = process.env['DATABASE_URL'];
-        if (!url) throw new Error('DATABASE_URL is not set. See apps/api/.env.example.');
-        return new PrismaNotesRepository(url);
-      },
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvironmentVariables, true>) =>
+        new PrismaNotesRepository(config.get('DATABASE_URL', { infer: true })),
     },
   ],
   exports: [NotesRepository],

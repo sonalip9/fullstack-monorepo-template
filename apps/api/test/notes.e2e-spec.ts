@@ -1,21 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import type { Note } from '@template/types';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
-import { InMemoryNotesRepository } from '../src/notes/in-memory-notes.repository.js';
-import { NotesRepository } from '../src/notes/notes.repository.js';
+import { createTestApp } from './test-app.js';
 
 describe('/notes', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(NotesRepository)
-      .useValue(new InMemoryNotesRepository())
-      .compile();
-    app = moduleRef.createNestApplication();
+    app = await createTestApp();
     await app.init();
   });
 
