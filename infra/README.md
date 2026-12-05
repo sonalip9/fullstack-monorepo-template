@@ -18,12 +18,12 @@ infra/
 - A Cloudflare account. R2 has a free tier, but it asks for a payment method when you enable it.
 - Credentials as environment variables, never in files. Store them in Doppler (project `template-infra`, see `doppler.yaml`) and run commands with `doppler run --`.
 
-| Variable                       | What                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `CLOUDFLARE_API_TOKEN`         | Account API token with the _Workers R2 Storage Write_ permission, to create the bucket           |
-| `TF_VAR_cloudflare_account_id` | Your Cloudflare account ID                                                                       |
-| `AWS_ACCESS_KEY_ID`            | Access Key ID of an R2 API token with object read and write on the bucket, for the state backend |
-| `AWS_SECRET_ACCESS_KEY`        | Secret Access Key of the same token                                                              |
+| Variable                       | What                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`         | API token with Account → _Workers R2 Storage_ → _Edit_ (My Profile → API Tokens → Create Custom Token), to create the bucket |
+| `TF_VAR_cloudflare_account_id` | Your Cloudflare account ID                                                                                                   |
+| `AWS_ACCESS_KEY_ID`            | Access Key ID of an R2 API token with object read and write on the bucket, for the state backend                             |
+| `AWS_SECRET_ACCESS_KEY`        | Secret Access Key of the same token                                                                                          |
 
 Create the Doppler project and add the four values (each command asks for the value, so a token never lands in your shell history). Do this before `pnpm secrets:setup`, because `doppler.yaml` now lists this project:
 
