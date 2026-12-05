@@ -53,3 +53,7 @@ output "neon_host_pooler" {
 output "api_url" {
   value = module.environment.api_url
 }
+
+output "api_service_id" {
+  value = module.environment.api_service_id
+}

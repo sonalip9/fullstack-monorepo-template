@@ -1,7 +1,7 @@
 {
   "name": "fullstack-monorepo-template",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Fullstack TypeScript monorepo template: pnpm, Turborepo, NestJS, Next.js, Expo and Tamagui.",
   "license": "MIT",
   "type": "module",
@@ -18,6 +18,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\"",
     "check": "turbo run lint typecheck test build",
     "format": "prettier --write .",
     "prepare": "husky",

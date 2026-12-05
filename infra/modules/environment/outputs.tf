@@ -27,3 +27,8 @@ output "api_url" {
   description = "Public URL of the API on Render, or null when the API is not deployed."
   value       = one(render_web_service.api[*].url)
 }
+
+output "api_service_id" {
+  description = "Render service ID, or null when the API is not deployed. Set it as RENDER_SERVICE_ID in the matching GitHub environment."
+  value       = one(render_web_service.api[*].id)
+}

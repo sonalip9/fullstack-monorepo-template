@@ -74,16 +74,17 @@ doppler run -- terraform apply
 terraform output
 ```
 
-Before you apply an environment that deploys the API on the free plan, build the patched Render provider (see [Free plan](#free-plan-build-the-patched-render-provider-first) below). This creates the environment's Neon project and, where `deploy_api` is on, a Render web service. Then two steps by hand, once per environment, because Terraform never sees a secret:
+Before you apply an environment that deploys the API on the free plan, build the patched Render provider (see [Free plan](#free-plan-build-the-patched-render-provider-first) below). This creates the environment's Neon project and, where `deploy_api` is on, a Render web service. Then three steps by hand, once per environment, because Terraform never sees a secret:
 
 1. **Put the database URLs in Doppler.** Copy the pooled and the direct connection string from the Neon console into the `template` project's config for that environment (`DATABASE_URL` pooled, `DIRECT_URL` direct). The module outputs `neon_host_pooler` so you can check the host.
-2. **Sync Doppler to Render.** In Doppler, add the Render integration for that config and the `<project>-<env>-api` service. Doppler then writes the secrets into the service. The service's `env_vars` are ignored by Terraform for this reason.
+2. **Give GitHub the service ID.** `terraform output api_service_id` prints it. Add it as the variable `RENDER_SERVICE_ID` in the matching GitHub environment (see [docs/releasing.md](../docs/releasing.md)).
+3. **Sync Doppler to Render.** In Doppler, add the Render integration for that config and the `<project>-<env>-api` service. Doppler then writes the secrets into the service. The service's `env_vars` are ignored by Terraform for this reason.
 
-| Environment | Neon project   | Render service                | Deploys                 |
-| ----------- | -------------- | ----------------------------- | ----------------------- |
-| `dev`       | `template-dev` | none (run the API locally)    |                         |
-| `stg`       | `template-stg` | `template-stg-api`, free plan | on every push to `main` |
-| `prd`       | `template-prd` | `template-prd-api`, free plan | on request (CI/CD part) |
+| Environment | Neon project   | Render service                | Deploys                        |
+| ----------- | -------------- | ----------------------------- | ------------------------------ |
+| `dev`       | `template-dev` | none (run the API locally)    |                                |
+| `stg`       | `template-stg` | `template-stg-api`, free plan | on every push to `main`        |
+| `prd`       | `template-prd` | `template-prd-api`, free plan | by hand, see docs/releasing.md |
 
 ### Free plan: build the patched Render provider first
 

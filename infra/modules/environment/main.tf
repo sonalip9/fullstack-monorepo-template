@@ -34,8 +34,8 @@ resource "render_web_service" "api" {
   runtime_source = {
     native_runtime = {
       runtime = "node"
-      # Production deploys on request (part 7), every other environment on each push.
-      auto_deploy   = !local.is_production
+      # Render never deploys on its own. GitHub Actions starts every deploy, after the checks pass.
+      auto_deploy   = false
       branch        = var.repo_branch
       repo_url      = var.repo_url
       build_command = "corepack enable && pnpm install --frozen-lockfile && pnpm turbo run build --filter=@template/api"
