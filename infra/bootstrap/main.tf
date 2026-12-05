@@ -1,5 +1,5 @@
 resource "cloudflare_r2_bucket" "state" {
-  account_id = var.cloudflare_account_id
+  account_id = var.CLOUDFLARE_ACCOUNT_ID
   name       = var.state_bucket_name
   location   = var.state_bucket_location
 

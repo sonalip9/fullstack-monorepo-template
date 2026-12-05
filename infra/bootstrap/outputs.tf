@@ -5,5 +5,5 @@ output "state_bucket_name" {
 
 output "state_endpoint" {
   description = "Value for `endpoints.s3` in infra/envs/backend.hcl."
-  value       = "https://${var.cloudflare_account_id}.r2.cloudflarestorage.com"
+  value       = "https://${var.CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com"
 }
