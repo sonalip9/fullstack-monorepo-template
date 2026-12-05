@@ -17,15 +17,39 @@ terraform {
     # Lock with a file in the bucket instead of DynamoDB.
     use_lockfile = true
   }
+
+  required_providers {
+    neon = {
+      source  = "neondatabase/neon"
+      version = "0.19.0-beta.4"
+    }
+    render = {
+      source  = "render-oss/render"
+      version = "1.9.1"
+    }
+  }
 }
+
+# Credentials come from NEON_API_KEY, RENDER_API_KEY and RENDER_OWNER_ID.
+provider "neon" {}
+provider "render" {}
 
 module "environment" {
   source = "../../modules/environment"
 
   project     = "template"
   environment = "dev"
+  deploy_api  = false
 }
 
 output "name" {
   value = module.environment.name
+}
+
+output "neon_host_pooler" {
+  value = module.environment.neon_host_pooler
+}
+
+output "api_url" {
+  value = module.environment.api_url
 }
