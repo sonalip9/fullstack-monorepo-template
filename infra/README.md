@@ -79,11 +79,13 @@ This creates the environment's Neon project and, where `deploy_api` is on, a Ren
 1. **Put the database URLs in Doppler.** Copy the pooled and the direct connection string from the Neon console into the `template` project's config for that environment (`DATABASE_URL` pooled, `DIRECT_URL` direct). The module outputs `neon_host_pooler` so you can check the host.
 2. **Sync Doppler to Render.** In Doppler, add the Render integration for that config and the `<project>-<env>-api` service. Doppler then writes the secrets into the service. The service's `env_vars` are ignored by Terraform for this reason.
 
-| Environment | Neon project   | Render service                   | Deploys                 |
-| ----------- | -------------- | -------------------------------- | ----------------------- |
-| `dev`       | `template-dev` | none (run the API locally)       |                         |
-| `stg`       | `template-stg` | `template-stg-api`, starter plan | on every push to `main` |
-| `prd`       | `template-prd` | `template-prd-api`, starter plan | on request (CI/CD part) |
+| Environment | Neon project   | Render service                | Deploys                 |
+| ----------- | -------------- | ----------------------------- | ----------------------- |
+| `dev`       | `template-dev` | none (run the API locally)    |                         |
+| `stg`       | `template-stg` | `template-stg-api`, free plan | on every push to `main` |
+| `prd`       | `template-prd` | `template-prd-api`, free plan | on request (CI/CD part) |
+
+**Free-plan limit.** Render provider 1.9.1 rejects _updates_ to free web services (it always sends a `maintenance_mode` field that Render refuses for free plans), so creating works but changing a service later fails until [upstream PR #105](https://github.com/render-oss/terraform-provider-render/pull/105) ships. Until then, change the service in the Render dashboard, or set `render_plan = "starter"` (and move the migration command to `pre_deploy_command`).
 
 ## Checks without credentials
 

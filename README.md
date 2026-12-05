@@ -72,7 +72,7 @@ The API checks its environment at startup and names every missing or invalid var
 
 ## Infrastructure
 
-Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 bucket for state, a tested `environment` module that creates a Neon project and, for `stg` and `prd`, a paid Render service, and one folder per environment (`dev`, `stg`, `prd`). The CI job checks formatting, validates every folder and runs the module's tests without any credentials. Setup steps are in [infra/README.md](infra/README.md).
+Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 bucket for state, a tested `environment` module that creates a Neon project and, for `stg` and `prd`, a free Render service, and one folder per environment (`dev`, `stg`, `prd`). The CI job checks formatting, validates every folder and runs the module's tests without any credentials. Setup steps are in [infra/README.md](infra/README.md).
 
 ## Database
 

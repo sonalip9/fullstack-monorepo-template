@@ -80,19 +80,34 @@ run "protects_production" {
   }
 
   assert {
-    condition     = render_web_service.api[0].pre_deploy_command == "pnpm --filter @template/api db:deploy"
-    error_message = "Production should run migrations before each deploy."
+    condition     = startswith(render_web_service.api[0].start_command, "pnpm --filter @template/api db:deploy && ")
+    error_message = "Production should run migrations before the API starts."
   }
 }
 
-run "rejects_a_free_render_plan" {
+run "defaults_to_the_free_render_plan" {
   command = plan
 
   variables {
     project     = "template"
     environment = "stg"
     deploy_api  = true
-    render_plan = "free"
+  }
+
+  assert {
+    condition     = render_web_service.api[0].plan == "free"
+    error_message = "The Render plan should default to free."
+  }
+}
+
+run "rejects_a_plan_above_standard" {
+  command = plan
+
+  variables {
+    project     = "template"
+    environment = "stg"
+    deploy_api  = true
+    render_plan = "pro"
   }
 
   expect_failures = [var.render_plan]

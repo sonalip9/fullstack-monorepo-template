@@ -11,7 +11,7 @@ Current choice: Render for the API (stg and prd), Neon for Postgres, both create
 
 ## What stays untouched
 
-- `apps/*` and `packages/*`. The start command is `node apps/api/dist/main.js` and the pre-deploy command is `pnpm --filter @template/api db:deploy`. Any host that can run a build command, a migration command and a start command works.
+- `apps/*` and `packages/*`. The start command is `pnpm --filter @template/api db:deploy && node apps/api/dist/main.js`, so migrations run before the API starts (a host with a pre-deploy step can run `db:deploy` there instead). Any host that can run a build command, a migration command and a start command works.
 - The Doppler layout and the `ConfigModule` setup.
 
 ## Options

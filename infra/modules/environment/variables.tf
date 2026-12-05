@@ -31,19 +31,19 @@ variable "neon_region" {
 }
 
 variable "deploy_api" {
-  description = "Create a Render web service for the API. Render's provider only accepts paid plans, so dev leaves this off and runs the API locally."
+  description = "Create a Render web service for the API. dev leaves this off and runs the API locally."
   type        = bool
   default     = false
 }
 
 variable "render_plan" {
-  description = "Render instance plan. A cost guardrail: only the two smallest paid plans are allowed."
+  description = "Render instance plan. A cost guardrail: free by default, and only the two smallest paid plans are allowed."
   type        = string
-  default     = "starter"
+  default     = "free"
 
   validation {
-    condition     = contains(["starter", "standard"], var.render_plan)
-    error_message = "render_plan must be starter or standard. Raise this list on purpose if you need more."
+    condition     = contains(["free", "starter", "standard"], var.render_plan)
+    error_message = "render_plan must be free, starter or standard. Raise this list on purpose if you need more."
   }
 }
 

@@ -42,9 +42,11 @@ resource "render_web_service" "api" {
     }
   }
 
-  start_command      = "node apps/api/dist/main.js"
-  pre_deploy_command = "pnpm --filter @template/api db:deploy"
-  health_check_path  = "/health"
+  # Migrations run in the start command, not in `pre_deploy_command`: Render skips
+  # the pre-deploy command on the free plan. A failed migration exits before the
+  # API starts, so the new version never goes live and Render keeps the old one.
+  start_command     = "pnpm --filter @template/api db:deploy && node apps/api/dist/main.js"
+  health_check_path = "/health"
 
   env_vars = {
     NODE_VERSION = { value = "24.15.0" }
