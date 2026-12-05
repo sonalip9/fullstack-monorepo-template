@@ -49,15 +49,24 @@ curl localhost:3000/notes
 
 ## Secrets
 
-Secrets live in [Doppler](https://www.doppler.com) (free for 3 users). Local development reads them without a file:
+Secrets live in [Doppler](https://www.doppler.com) (free for 3 users). Local development reads them without a file. One-time setup, with the Neon project from the database step (`NEON_PROJECT_ID` is its ID, from `neonctl projects create`):
 
 ```bash
 doppler login
+doppler projects create template --description "Template app"
+doppler secrets set --project template --config dev \
+  "DATABASE_URL=$(neonctl connection-string --project-id $NEON_PROJECT_ID --pooled)" \
+  "DIRECT_URL=$(neonctl connection-string --project-id $NEON_PROJECT_ID)"
+```
+
+Then, every day:
+
+```bash
 pnpm secrets:setup   # reads doppler.yaml (project "template", config "dev")
 pnpm dev:secrets     # doppler run -- pnpm dev
 ```
 
-Create the project and its `dev`, `stg` and `prd` configs in Doppler first and add `DATABASE_URL` (and `DIRECT_URL` for Neon). Rename the project in `doppler.yaml` to yours. Without Doppler, copy `apps/api/.env.example` to `apps/api/.env`: real environment variables win over the file.
+A new Doppler project comes with `dev`, `stg` and `prd` configs. Rename the project in `doppler.yaml` to yours if it is not `template`. Delete `apps/api/.env` once the secrets are in Doppler, so you know the values come from there. Without Doppler, copy `apps/api/.env.example` to `apps/api/.env`: real environment variables win over the file.
 
 The API checks its environment at startup and names every missing or invalid variable in one error. It never prints a value.
 
