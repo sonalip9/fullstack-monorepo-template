@@ -25,6 +25,18 @@ infra/
 | `AWS_ACCESS_KEY_ID`            | Access Key ID of an R2 API token with object read and write on the bucket, for the state backend |
 | `AWS_SECRET_ACCESS_KEY`        | Secret Access Key of the same token                                                              |
 
+Create the Doppler project and add the four values (each command asks for the value, so a token never lands in your shell history). Do this before `pnpm secrets:setup`, because `doppler.yaml` now lists this project:
+
+```bash
+doppler projects create template-infra --description "Terraform credentials"
+doppler secrets set CLOUDFLARE_API_TOKEN --project template-infra --config dev
+doppler secrets set TF_VAR_cloudflare_account_id --project template-infra --config dev
+doppler secrets set AWS_ACCESS_KEY_ID --project template-infra --config dev
+doppler secrets set AWS_SECRET_ACCESS_KEY --project template-infra --config dev
+```
+
+The two Cloudflare tokens can only be created in the dashboard, because creating a token needs a token.
+
 ## 1. Bootstrap (once)
 
 The state bucket cannot hold the state of the code that creates it, so this layer keeps its state in a local file.
