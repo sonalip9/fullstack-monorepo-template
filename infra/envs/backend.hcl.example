@@ -1,0 +1,8 @@
+# Copy to infra/envs/backend.hcl (git-ignored). Both values are printed by
+# `terraform output` in infra/bootstrap. Credentials are not stored here:
+# set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY from your R2 API token.
+bucket = "your-state-bucket"
+
+endpoints = {
+  s3 = "https://<account-id>.r2.cloudflarestorage.com"
+}

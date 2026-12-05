@@ -70,6 +70,10 @@ A new Doppler project comes with `dev`, `stg` and `prd` configs. Rename the proj
 
 The API checks its environment at startup and names every missing or invalid variable in one error. It never prints a value.
 
+## Infrastructure
+
+Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 bucket for state, a tested `environment` module, and one folder per environment (`dev`, `stg`, `prd`). The CI job checks formatting, validates every folder and runs the module's tests without any credentials. Setup steps are in [infra/README.md](infra/README.md).
+
 ## Database
 
 `DATABASE_URL` is the connection string the API uses. On Neon, copy the pooled string (the host ends in `-pooler`). Neon recommends a direct connection for migrations, so also set `DIRECT_URL` to the direct string. The Prisma CLI reads `DIRECT_URL` first and falls back to `DATABASE_URL`. Use a separate Neon branch for development.
@@ -123,6 +127,7 @@ flowchart TD
   root["fullstack-monorepo-template"]
   root --> apps
   root --> packages
+  root --> infra["infra<br/>Terraform"]
   root --> docs
   root --> ci[".github/workflows/ci.yml"]
   apps --> api["apps/api<br/>NestJS, /health, /notes"]
@@ -190,7 +195,7 @@ pnpm turbo run build --filter=@template/api
 ## Docs
 
 - [Architecture decisions](docs/adr)
-- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md)
+- [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md), [infrastructure as code](docs/swapping/infrastructure-as-code.md)
 
 ## License
 
