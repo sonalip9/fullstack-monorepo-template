@@ -35,7 +35,7 @@ doppler secrets set AWS_ACCESS_KEY_ID --project template-infra --config dev
 doppler secrets set AWS_SECRET_ACCESS_KEY --project template-infra --config dev
 ```
 
-The two Cloudflare tokens can only be created in the dashboard, because creating a token needs a token.
+The two Cloudflare tokens can only be created in the dashboard, because creating a token needs a token. The account ID is not a secret: in the Cloudflare dashboard open Workers & Pages and copy **Account ID** under Account Details ([Cloudflare: find your account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/)).
 
 ## 1. Bootstrap (once)
 
