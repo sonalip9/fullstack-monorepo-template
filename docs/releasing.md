@@ -19,9 +19,9 @@ How code gets to staging and production, and how to undo a release. Decisions: [
 1. Merge to `main` and let CI and the staging deploy finish. Check staging.
 2. Tag the release on `main` and push the tag (`git tag v0.7.1 && git push origin v0.7.1`).
 3. In the Actions tab, run **Release to production** with `ref` set to the tag.
-4. Approve the run if a reviewer is required. The workflow checks that CI passed for that commit, deploys it, runs the migrations before the switch (Render's pre-deploy command) and waits until the deploy is live.
+4. Approve the run if a reviewer is required. The workflow checks that CI passed for that commit, deploys it, waits until the deploy is live. The service runs the migrations when it starts, before the API takes traffic.
 
-If the migration fails, the deploy fails and the old version keeps serving.
+If the migration fails, the new version never goes live and the old version keeps serving.
 
 ## Roll back
 
