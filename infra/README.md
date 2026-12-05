@@ -35,6 +35,8 @@ doppler secrets set AWS_ACCESS_KEY_ID --project template-infra --config dev
 doppler secrets set AWS_SECRET_ACCESS_KEY --project template-infra --config dev
 ```
 
+Each command prompts for the value: paste it, press Enter twice, type a `.` on its own line and press Enter. On macOS you can pipe the copied value instead, for example `pbpaste | doppler secrets set CLOUDFLARE_API_TOKEN --project template-infra --config dev`. Check the result with `doppler run -- sh -c 'printenv CLOUDFLARE_API_TOKEN | wc -c'` from `infra/`, which must print more than 1.
+
 The two Cloudflare tokens can only be created in the dashboard, because creating a token needs a token. The account ID is not a secret: in the Cloudflare dashboard open Workers & Pages and copy **Account ID** under Account Details ([Cloudflare: find your account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/)).
 
 ## 1. Bootstrap (once)
