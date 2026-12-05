@@ -1,5 +1,5 @@
-variable "cloudflare_account_id" {
-  description = "Cloudflare account ID. Set it with TF_VAR_cloudflare_account_id."
+variable "CLOUDFLARE_ACCOUNT_ID" {
+  description = "Cloudflare account ID. Set it with TF_VAR_CLOUDFLARE_ACCOUNT_ID. The name is uppercase because Doppler only allows uppercase secret names."
   type        = string
 }
 

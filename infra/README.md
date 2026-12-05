@@ -21,7 +21,7 @@ infra/
 | Variable                       | What                                                                                                                         |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `CLOUDFLARE_API_TOKEN`         | API token with Account → _Workers R2 Storage_ → _Edit_ (My Profile → API Tokens → Create Custom Token), to create the bucket |
-| `TF_VAR_cloudflare_account_id` | Your Cloudflare account ID                                                                                                   |
+| `TF_VAR_CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                                                                                                   |
 | `AWS_ACCESS_KEY_ID`            | Access Key ID of an R2 API token with object read and write on the bucket, for the state backend                             |
 | `AWS_SECRET_ACCESS_KEY`        | Secret Access Key of the same token                                                                                          |
 
@@ -30,7 +30,7 @@ Create the Doppler project and add the four values (each command asks for the va
 ```bash
 doppler projects create template-infra --description "Terraform credentials"
 doppler secrets set CLOUDFLARE_API_TOKEN --project template-infra --config dev
-doppler secrets set TF_VAR_cloudflare_account_id --project template-infra --config dev
+doppler secrets set TF_VAR_CLOUDFLARE_ACCOUNT_ID --project template-infra --config dev
 doppler secrets set AWS_ACCESS_KEY_ID --project template-infra --config dev
 doppler secrets set AWS_SECRET_ACCESS_KEY --project template-infra --config dev
 ```
