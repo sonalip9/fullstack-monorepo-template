@@ -85,7 +85,16 @@ This creates the environment's Neon project and, where `deploy_api` is on, a Ren
 | `stg`       | `template-stg` | `template-stg-api`, free plan | on every push to `main` |
 | `prd`       | `template-prd` | `template-prd-api`, free plan | on request (CI/CD part) |
 
-**Free-plan limit.** Render provider 1.9.1 rejects _updates_ to free web services (it always sends a `maintenance_mode` field that Render refuses for free plans), so creating works but changing a service later fails until [upstream PR #105](https://github.com/render-oss/terraform-provider-render/pull/105) ships. Until then, change the service in the Render dashboard, or set `render_plan = "starter"` (and move the migration command to `pre_deploy_command`).
+### Free plan: build the patched Render provider first
+
+Render provider 1.9.1 sends a `maintenance_mode` field on every create and update of a web service, and Render rejects that field for free services. Creating a free service may work, but changing one later fails. [Upstream PR #105](https://github.com/render-oss/terraform-provider-render/pull/105) fixes it and was not in a release when this was written (v1.9.1 is the latest). Until it ships, build the provider from that commit. You need `git` and `go`:
+
+```bash
+infra/scripts/build-render-provider.sh
+export TF_CLI_CONFIG_FILE="$PWD/infra/.local-providers/terraformrc"
+```
+
+Export the variable in every shell that runs Terraform for `stg` or `prd`, and run `terraform init` after you export it. Terraform then prints "Provider development overrides are in effect", which is expected. The script pins the PR's reviewed commit; read the [diff](https://github.com/render-oss/terraform-provider-render/pull/105/files) first, it is a few lines. CI is not affected, because its tests use mock providers. When a release includes the fix, delete the script and `.local-providers`, and raise the provider version in `infra/modules/environment/versions.tf`.
 
 ## Checks without credentials
 
