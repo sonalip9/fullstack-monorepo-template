@@ -1,6 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 
-export const DEFAULT_CORS_ORIGIN = 'http://localhost:3001';
+import { DEFAULT_CORS_ORIGIN } from './config/environment.js';
+
+export { DEFAULT_CORS_ORIGIN };
 
 /** Lets one browser origin (the web app) call the API. Set CORS_ORIGIN to change it. */
 export function enableCors(app: INestApplication, origin = DEFAULT_CORS_ORIGIN): void {
