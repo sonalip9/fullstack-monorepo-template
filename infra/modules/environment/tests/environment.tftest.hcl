@@ -1,3 +1,6 @@
+# The provider needs no credentials here: the tests plan against a mock.
+mock_provider "neon" {}
+
 run "names_a_dev_environment" {
   command = plan
 
@@ -19,6 +22,11 @@ run "names_a_dev_environment" {
   assert {
     condition     = output.deletion_protection == false
     error_message = "Dev should not be deletion protected."
+  }
+
+  assert {
+    condition     = neon_project.this.name == "template-dev"
+    error_message = "The Neon project should carry the environment name."
   }
 }
 
