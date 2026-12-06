@@ -87,6 +87,12 @@ doppler run -- neonctl connection-string --project-id "$ID" --pooled | tr -d '\n
 doppler run -- neonctl connection-string --project-id "$ID" | tr -d '\n' | doppler secrets set DIRECT_URL --project template --config stg
 ```
 
+Check the hosts without printing a password: the first must contain `-pooler`, the second must not.
+
+```bash
+for k in DATABASE_URL DIRECT_URL; do doppler secrets get $k --project template --config stg --plain | sed -E 's#.*@([^/]+)/.*#\1#'; done
+```
+
 `neonctl` runs through `doppler run` here because `NEON_API_KEY` lives in the `template-infra` project. Use `--config prd` for production. `neonctl` is `pnpm dlx neonctl` if you have not installed it.
 
 **c. Create the Render services** (once, `stg` and `prd` together). In the Render dashboard choose **New → Blueprint**, pick this repository and approve the plan. Render creates `template-stg-api` and `template-prd-api` from `render.yaml` on the free plan. Their first deploy fails because the secrets are not there yet; that is expected. Check the file first with `render blueprints validate render.yaml` if you have the [Render CLI](https://render.com/docs/cli).
