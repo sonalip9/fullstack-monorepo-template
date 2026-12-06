@@ -1,0 +1,32 @@
+# Render Blueprint for the API: one free web service per hosted environment.
+# Neon (the database) is created by Terraform in infra/. Secrets are not set here:
+# Doppler syncs them into each service (see infra/README.md).
+services:
+  - type: web
+    name: template-stg-api
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm turbo run build --filter=@template/api
+    # Migrations run here because Render skips preDeployCommand on the free plan.
+    # A failed migration exits before the API starts, so the old version keeps running.
+    startCommand: pnpm --filter @template/api db:deploy && node apps/api/dist/main.js
+    healthCheckPath: /health
+    # GitHub Actions deploys through the Render API (see docs/releasing.md).
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_VERSION
+        value: 24.15.0
+
+  - type: web
+    name: template-prd-api
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm turbo run build --filter=@template/api
+    startCommand: pnpm --filter @template/api db:deploy && node apps/api/dist/main.js
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_VERSION
+        value: 24.15.0
