@@ -17,3 +17,15 @@ variable "environment" {
     error_message = "environment must be one of: dev, stg, prd."
   }
 }
+
+variable "neon_org_id" {
+  description = "Neon organization ID. Leave null for a personal account."
+  type        = string
+  default     = null
+}
+
+variable "neon_region" {
+  description = "Neon region for the project. aws-us-east-2 is in Ohio, next to the Render region in render.yaml."
+  type        = string
+  default     = "aws-us-east-2"
+}
