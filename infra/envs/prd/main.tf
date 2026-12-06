@@ -29,11 +29,20 @@ terraform {
 # The credential comes from NEON_API_KEY.
 provider "neon" {}
 
+# Uppercase on purpose: Doppler only accepts uppercase secret names, and Terraform
+# reads this from TF_VAR_NEON_ORG_ID. Leave it unset for a personal Neon account.
+variable "NEON_ORG_ID" {
+  description = "Neon organization ID, from `neonctl orgs list`."
+  type        = string
+  default     = null
+}
+
 module "environment" {
   source = "../../modules/environment"
 
   project     = "template"
   environment = "prd"
+  neon_org_id = var.NEON_ORG_ID
 }
 
 output "name" {
