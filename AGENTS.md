@@ -11,6 +11,7 @@ Run from the repository root.
 - `pnpm dev`: API on `PORT` (default 3000) and web app on 3001. `GET /health` returns `HealthResponse`.
 - `pnpm dev:mobile`: Expo dev server. Interactive, so it runs outside Turborepo.
 - `pnpm dev:secrets`: `pnpm dev` through `doppler run`. `pnpm secrets:setup` links the repo to the Doppler project in `doppler.yaml`.
+- `pnpm test:scripts`: Node tests for `scripts/*.mjs` (not part of `pnpm check`; CI runs it).
 - `pnpm turbo run <task> --filter=<package>`: run one task for one package.
 
 ## Layout
@@ -39,6 +40,7 @@ Run from the repository root.
 - The API reads the environment only through Nest's `ConfigService`, and `ConfigModule` checks it at startup with the `EnvironmentVariables` class (`apps/api/src/config/environment.ts`, `class-validator` decorators). Add a variable there, with a test, and to `apps/api/.env.example`. A variable a Turborepo task needs must be in that task's `env` or `passThroughEnv`. Error messages name variables, never values.
 - Terraform never handles secret values: Neon connection strings are ephemeral, and Doppler (not Terraform) writes secrets into Render. Do not add `doppler_secret` or any resource that puts a secret in state without a new ADR. Render services live in `render.yaml` (free plan), not in Terraform.
 - Terraform: pin providers exactly, commit `.terraform.lock.hcl`, never commit `*.tfstate`, `*.tfplan` or `backend.hcl`. Credentials come from environment variables (Doppler). Run `terraform fmt -recursive infra` before committing. Shared resources go in `infra/modules/`, not in `infra/envs/*`.
+- Deploys: Render's auto-deploy stays off. `ci.yml` deploys staging after the checks pass, and `release-production.yml` and `rollback-production.yml` run by hand. All Render API calls go through `scripts/render-deploy.mjs`, which has tests. Every migration must work with the previous release (see `docs/releasing.md`). The production gate looks for a check run named `check`.
 - Do not commit secrets, real resource IDs or personal data.
 
 ## Tests
