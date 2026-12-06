@@ -9,10 +9,28 @@ How code gets to staging and production, and how to undo a release. Decisions: [
 
 ## One-time setup (per environment)
 
-1. Create the services from `render.yaml` (see [infra/README.md](../infra/README.md), step 3), then copy each service ID (it starts with `srv-` and is in the service's dashboard URL).
-2. In GitHub, create the environments `staging` and `production` (Settings, Environments).
-3. In each, add a secret `RENDER_API_KEY` and a variable `RENDER_SERVICE_ID` (the service ID of that environment's service).
-4. On `production`, add yourself as a required reviewer if your plan allows it. Restrict its deployment branches and tags if you like.
+1. Create the services from `render.yaml` (see [infra/README.md](../infra/README.md), step 3) and list their IDs, which start with `srv-`: `render services --output json`.
+2. **Dashboard step:** create a Render API key (Render, Account settings, API Keys). It is the `RENDER_API_KEY` secret.
+3. Create the GitHub environments and add the secret and the variable to each. `gh` prompts for the secret's value:
+
+```bash
+REPO=<you>/<repo>
+for env in staging production; do
+  gh api -X PUT "repos/$REPO/environments/$env" --silent
+  gh secret set RENDER_API_KEY --env "$env" --repo "$REPO"
+done
+gh variable set RENDER_SERVICE_ID --env staging --repo "$REPO" --body <staging service id>
+gh variable set RENDER_SERVICE_ID --env production --repo "$REPO" --body <production service id>
+```
+
+4. On `production`, require yourself as a reviewer if your plan allows it. Restrict its deployment branches and tags in Settings, Environments if you like.
+
+```bash
+UID_=$(gh api user --jq .id)
+gh api -X PUT "repos/$REPO/environments/production" --input - <<JSON
+{"reviewers":[{"type":"User","id":$UID_}]}
+JSON
+```
 
 ## Release to production
 
