@@ -23,6 +23,7 @@ infra/
 | `CLOUDFLARE_API_TOKEN`         | API token with Account → _Workers R2 Storage_ → _Edit_ (My Profile → API Tokens → Create Custom Token), to create the bucket |
 | `TF_VAR_CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                                                                                                   |
 | `NEON_API_KEY`                 | Neon API key (Account settings → API keys, or Organization settings → API keys for an organization account)                  |
+| `TF_VAR_NEON_ORG_ID`           | Only for a Neon organization account: the organization ID from `neonctl orgs list` (not secret)                              |
 | `AWS_ACCESS_KEY_ID`            | Access Key ID of an R2 API token with object read and write on the bucket, for the state backend                             |
 | `AWS_SECRET_ACCESS_KEY`        | Secret Access Key of the same token                                                                                          |
 
@@ -35,6 +36,8 @@ doppler secrets set TF_VAR_CLOUDFLARE_ACCOUNT_ID --project template-infra --conf
 doppler secrets set AWS_ACCESS_KEY_ID --project template-infra --config dev
 doppler secrets set AWS_SECRET_ACCESS_KEY --project template-infra --config dev
 doppler secrets set NEON_API_KEY --project template-infra --config dev
+# Neon organization account only: the ID from `doppler run -- neonctl orgs list`
+doppler secrets set TF_VAR_NEON_ORG_ID --project template-infra --config dev
 ```
 
 Each command prompts for the value: paste it, press Enter twice, type a `.` on its own line and press Enter. On macOS you can pipe the copied value instead, for example `pbpaste | doppler secrets set CLOUDFLARE_API_TOKEN --project template-infra --config dev`. Check the result with `doppler run -- sh -c 'printenv CLOUDFLARE_API_TOKEN | wc -c'` from `infra/`, which must print more than 1.
