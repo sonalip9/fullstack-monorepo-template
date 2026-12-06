@@ -5,18 +5,18 @@
 
 ## Context
 
-[ADR-0009](0009-neon-and-render-per-environment.md) created Render services, with staging deploying on every push to `main` and production never. Render's own auto-deploy does not wait for CI, so a commit that fails the checks would still reach staging. The series also needs a production release that is a decision, and a way back when it goes wrong.
+[ADR-0009](0009-neon-and-render-per-environment.md) describes the Render services in `render.yaml`. Render's own auto-deploy would deploy staging on every push to `main`, without waiting for CI, so a commit that fails the checks would still reach staging. The series also needs a production release that is a decision, and a way back when it goes wrong.
 
 ## Decision
 
-- **Render's auto-deploy is off in every environment** (`auto_deploy = false` in the Terraform module). This supersedes the staging behaviour in ADR-0009. The module has a test for it.
+- **Render's auto-deploy is off in every environment** (`autoDeployTrigger: "off"` in `render.yaml`).
 - **Staging deploys from CI.** A `deploy-staging` job in `ci.yml` runs only for a push to `main`, only after the `check` and `terraform` jobs pass, and calls the Render API to deploy that commit and wait until it is live. If the `staging` GitHub environment has no `RENDER_SERVICE_ID`, the job prints a notice and does nothing, so a fork without Render stays green.
 - **Production is a manual workflow.** `release-production.yml` runs from the Actions tab (`workflow_dispatch`) with a tag or SHA. It checks out the ref, requires a successful `check` run for that exact commit, then deploys that commit and waits until it is live. It runs in the `production` GitHub environment, where you can require a reviewer.
 - **Rollback is a second manual workflow.** `rollback-production.yml` calls Render's rollback endpoint with a deploy ID, or with the previous live deploy when none is given.
 - **Migrations run before each deploy,** through the Render service's start command from ADR-0009 (`pnpm --filter @template/api db:deploy && node apps/api/dist/main.js`), because the free plan skips the pre-deploy command ([Render: deploys](https://render.com/docs/deploys#pre-deploy-command)). A failed migration exits before the API starts, so the new version never goes live and Render keeps the old one.
 - **The Render calls are one small script,** `scripts/render-deploy.mjs`, with its own tests (`pnpm test:scripts`, run in CI). The workflows only call it. It uses the documented endpoints: `POST /v1/services/{id}/deploys` with `commitId` ([create deploy](https://api-docs.render.com/reference/create-deploy)), `GET /v1/services/{id}/deploys/{deployId}`, `GET /v1/services/{id}/deploys` and `POST /v1/services/{id}/rollback` with `deployId` ([rollback](https://api-docs.render.com/reference/rollback-deploy)). Auth is `Authorization: Bearer <key>` ([authentication](https://api-docs.render.com/reference/authentication)). The deploy statuses it knows are the eleven in Render's API schema.
 - **Serialised deploys.** Each environment has a `concurrency` group with `cancel-in-progress: false`, so a running deploy is not cancelled. GitHub's docs say that, by default, only one run can be pending in a group and a newer pending run replaces an older one ([concurrency](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency)). For staging that is what we want: the newest commit wins. For production a replaced run would be a surprise, but two releases at once is unlikely for one person.
-- **Credentials:** `RENDER_API_KEY` is a secret and `RENDER_SERVICE_ID` a variable, in each GitHub environment. The service ID is the Terraform output `api_service_id`. Nothing else is needed, because the app's secrets are already in Render through Doppler.
+- **Credentials:** `RENDER_API_KEY` is a secret and `RENDER_SERVICE_ID` a variable, in each GitHub environment. The service ID starts with `srv-` and is in the service's Render dashboard URL. Nothing else is needed, because the app's secrets are already in Render through Doppler.
 - **Releases are tags that you create yourself.** The workflow accepts any tag or SHA. The template does not create tags or GitHub releases from CI.
 
 ## Considered options
