@@ -22,6 +22,7 @@ infra/
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | `CLOUDFLARE_API_TOKEN`         | API token with Account → _Workers R2 Storage_ → _Edit_ (My Profile → API Tokens → Create Custom Token), to create the bucket |
 | `TF_VAR_CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID                                                                                                   |
+| `NEON_API_KEY`                 | Neon API key (personal or organization) for the environment folders                                                          |
 | `AWS_ACCESS_KEY_ID`            | Access Key ID of an R2 API token with object read and write on the bucket, for the state backend                             |
 | `AWS_SECRET_ACCESS_KEY`        | Secret Access Key of the same token                                                                                          |
 
@@ -63,13 +64,48 @@ doppler run -- terraform plan
 
 Each environment stores its state under its own key (`envs/dev/terraform.tfstate`), so a mistake in `dev` cannot touch `prd`.
 
+## 3. Create an environment
+
+Terraform creates the environment's Neon project. Render's service comes from the Blueprint in `render.yaml`, because the Render Terraform provider cannot update free-plan services yet (see [ADR-0009](../docs/adr/0009-neon-and-render-per-environment.md)).
+
+**a. Create the database** (every environment):
+
+```bash
+cd infra/envs/stg
+doppler run -- terraform apply
+```
+
+**b. Put the database URLs in Doppler** (every environment). Terraform never sees a connection string, so `neonctl` reads them from Neon and pipes them straight into Doppler, never to your terminal:
+
+```bash
+ID=$(doppler run -- terraform output -raw neon_project_id)
+doppler run -- neonctl connection-string --project-id "$ID" --pooled | tr -d '\n' | doppler secrets set DATABASE_URL --project template --config stg
+doppler run -- neonctl connection-string --project-id "$ID" | tr -d '\n' | doppler secrets set DIRECT_URL --project template --config stg
+```
+
+`neonctl` runs through `doppler run` here because `NEON_API_KEY` lives in the `template-infra` project. Use `--config prd` for production. `neonctl` is `pnpm dlx neonctl` if you have not installed it.
+
+**c. Create the Render services** (once, `stg` and `prd` together). In the Render dashboard choose **New → Blueprint**, pick this repository and approve the plan. Render creates `template-stg-api` and `template-prd-api` from `render.yaml` on the free plan. Their first deploy fails because the secrets are not there yet; that is expected. Check the file first with `render blueprints validate render.yaml` if you have the [Render CLI](https://render.com/docs/cli).
+
+**d. Sync Doppler to Render** (once per service). In the Doppler dashboard open **Integrations → Render**, authorise it with a Render API key, and for each Doppler config (`stg`, `prd`) pick the matching service. Doppler writes the secrets into the service and keeps them in sync. Render keeps variables a Blueprint does not list, so a later Blueprint sync does not remove them.
+
+Also set `CORS_ORIGIN` in each Doppler config to the web app's URL.
+
+| Environment | Neon project   | Render service                | Deploys                  |
+| ----------- | -------------- | ----------------------------- | ------------------------ |
+| `dev`       | `template-dev` | none (run the API locally)    |                          |
+| `stg`       | `template-stg` | `template-stg-api`, free plan | from CI, after each push |
+| `prd`       | `template-prd` | `template-prd-api`, free plan | from CI, on request      |
+
+Neither service deploys by itself (`autoDeployTrigger: "off"`): GitHub Actions deploys through the Render API. After step d, run **Manual Deploy → Deploy latest commit** once in the dashboard.
+
 ## Checks without credentials
 
 These need no Cloudflare access and run in CI:
 
 ```bash
 terraform fmt -check -recursive infra
-cd infra/modules/environment && terraform init -backend=false && terraform validate && terraform test
+cd infra/modules/environment && terraform init -backend=false && terraform validate && terraform test   # downloads providers, needs no credentials
 ```
 
 ## Rules
