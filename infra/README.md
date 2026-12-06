@@ -95,9 +95,25 @@ for k in DATABASE_URL DIRECT_URL; do doppler secrets get $k --project template -
 
 `neonctl` runs through `doppler run` here because `NEON_API_KEY` lives in the `template-infra` project. Use `--config prd` for production. `neonctl` is `pnpm dlx neonctl` if you have not installed it.
 
-**c. Create the Render services** (once, `stg` and `prd` together). In the Render dashboard choose **New → Blueprint**, pick this repository and approve the plan. Render creates `template-stg-api` and `template-prd-api` from `render.yaml` on the free plan. Their first deploy fails because the secrets are not there yet; that is expected. Check the file first with `render blueprints validate render.yaml` if you have the [Render CLI](https://render.com/docs/cli).
+**c. Create the Render services** (once, `stg` and `prd` together). This uses the early-access Blueprint commands of the [Render CLI](https://render.com/docs/cli). Log in, check the file, create the Blueprint, then approve its plan:
 
-**d. Sync Doppler to Render** (once per service). In the Doppler dashboard open **Integrations → Render**, authorise it with a Render API key, and for each Doppler config (`stg`, `prd`) pick the matching service. Doppler writes the secrets into the service and keeps them in sync. Render keeps variables a Blueprint does not list, so a later Blueprint sync does not remove them.
+```bash
+render login
+render blueprints validate render.yaml
+render ea blueprints create --repo https://github.com/<you>/<repo> --branch main --output json
+render ea blueprints plan <blueprint-id>
+render ea blueprints approve <blueprint-id> --output json
+```
+
+`create` prints the Blueprint ID. Render creates `template-stg-api` and `template-prd-api` from `render.yaml` on the free plan. By default it appends a random suffix to each name (for example `template-stg-api-yk87`), because it does not adopt existing resources. Their first deploy fails because the secrets are not there yet; that is expected. Render needs read access to your GitHub repository once. If `create` fails for that reason, grant it in the Render dashboard under Account settings → Git providers.
+
+**d. Sync Doppler to Render** (once per service). **Dashboard step:** Doppler has no CLI or API for creating this integration. In Render, create an API key (Account settings → API Keys). In Doppler, open the `template` project, then **Integrations → Render**, paste the key and click **Connect**. For each Doppler config (`stg`, `prd`) pick the matching service and click **Set Up Integration**. Doppler writes the secrets into the service and keeps them in sync. Render keeps variables a Blueprint does not list, so a later Blueprint sync does not remove them.
+
+**e. Give GitHub the service IDs** (once per service). The ID starts with `srv-`. List the services, then add each ID as the variable `RENDER_SERVICE_ID` in the matching GitHub environment (see [docs/releasing.md](../docs/releasing.md)):
+
+```bash
+render services --output json
+```
 
 Also set `CORS_ORIGIN` in each Doppler config to the web app's URL.
 
@@ -107,7 +123,7 @@ Also set `CORS_ORIGIN` in each Doppler config to the web app's URL.
 | `stg`       | `template-stg` | `template-stg-api`, free plan | from CI, after each push |
 | `prd`       | `template-prd` | `template-prd-api`, free plan | from CI, on request      |
 
-Neither service deploys by itself (`autoDeployTrigger: "off"`): GitHub Actions deploys through the Render API. After step d, run **Manual Deploy → Deploy latest commit** once in the dashboard.
+Neither service deploys by itself (`autoDeployTrigger: "off"`): GitHub Actions deploys through the Render API. After step d, deploy once from the CLI: `render deploys create <service-id> --wait`.
 
 ## Checks without credentials
 
