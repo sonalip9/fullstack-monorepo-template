@@ -7,7 +7,7 @@ Current choice: GitHub Actions calling Render's API through `scripts/render-depl
 ### What to rewrite
 
 - `scripts/render-deploy.mjs` and its test: replace the client with calls to the new host's deploy and rollback API. Keep the commands (`deploy <sha>`, `rollback [id]`) so the workflows barely change.
-- The Terraform module's service resource (see [hosting](hosting.md)).
+- The service definition in `render.yaml` (see [hosting](hosting.md)).
 - The secret and variable names in the GitHub environments.
 
 ### What stays untouched

@@ -9,7 +9,7 @@ How code gets to staging and production, and how to undo a release. Decisions: [
 
 ## One-time setup (per environment)
 
-1. `terraform apply` in `infra/envs/stg` and `infra/envs/prd`, then read the service IDs: `terraform output api_service_id`.
+1. Create the services from `render.yaml` (see [infra/README.md](../infra/README.md), step 3), then copy each service ID (it starts with `srv-` and is in the service's dashboard URL).
 2. In GitHub, create the environments `staging` and `production` (Settings, Environments).
 3. In each, add a secret `RENDER_API_KEY` and a variable `RENDER_SERVICE_ID` (the service ID of that environment's service).
 4. On `production`, add yourself as a required reviewer if your plan allows it. Restrict its deployment branches and tags if you like.
