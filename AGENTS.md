@@ -11,7 +11,6 @@ Run from the repository root.
 - `pnpm dev`: API on `PORT` (default 3000) and web app on 3001. `GET /health` returns `HealthResponse`.
 - `pnpm dev:mobile`: Expo dev server. Interactive, so it runs outside Turborepo.
 - `pnpm dev:secrets`: `pnpm dev` through `doppler run`. `pnpm secrets:setup` links the repo to the Doppler project in `doppler.yaml`.
-- `pnpm test:scripts`: Node tests for `scripts/*.mjs` (not part of `pnpm check`; CI runs it).
 - `pnpm turbo run <task> --filter=<package>`: run one task for one package.
 
 ## Layout
