@@ -12,8 +12,8 @@ services:
     # A failed migration exits before the API starts, so the old version keeps running.
     startCommand: pnpm --filter @template/api db:deploy && node apps/api/dist/main.js
     healthCheckPath: /health
-    # GitHub Actions deploys through the Render API (see docs/releasing.md).
-    autoDeployTrigger: 'off'
+    # Render deploys each push to main only after every GitHub check passes (see docs/releasing.md).
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_VERSION
         value: 24.15.0
@@ -26,6 +26,7 @@ services:
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm turbo run build --filter=@template/api
     startCommand: pnpm --filter @template/api db:deploy && node apps/api/dist/main.js
     healthCheckPath: /health
+    # Production deploys only when you run the release workflow (see docs/releasing.md).
     autoDeployTrigger: 'off'
     envVars:
       - key: NODE_VERSION
