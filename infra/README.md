@@ -109,7 +109,7 @@ render ea blueprints approve <blueprint-id> --output json
 
 **d. Sync Doppler to Render** (once per service). **Dashboard step:** Doppler has no CLI or API for creating this integration. In Render, create an API key (Account settings → API Keys). In Doppler, open the `template` project, then **Integrations → Render**, paste the key and click **Connect**. For each Doppler config (`stg`, `prd`) pick the matching service and click **Set Up Integration**. Doppler writes the secrets into the service and keeps them in sync. Render keeps variables a Blueprint does not list, so a later Blueprint sync does not remove them.
 
-**e. Give GitHub the service IDs** (once per service). The ID starts with `srv-`. List the services, then add each ID as the variable `RENDER_SERVICE_ID` in the matching GitHub environment (see [docs/releasing.md](../docs/releasing.md)):
+**e. Give GitHub the production service ID** (once). The ID starts with `srv-`. List the services, then add the production ID as the variable `RENDER_SERVICE_ID` in the `production` GitHub environment (see [docs/releasing.md](../docs/releasing.md)). Staging needs no ID:
 
 ```bash
 render services --output json
@@ -117,13 +117,13 @@ render services --output json
 
 Also set `CORS_ORIGIN` in each Doppler config to the web app's URL.
 
-| Environment | Neon project   | Render service                | Deploys                  |
-| ----------- | -------------- | ----------------------------- | ------------------------ |
-| `dev`       | `template-dev` | none (run the API locally)    |                          |
-| `stg`       | `template-stg` | `template-stg-api`, free plan | from CI, after each push |
-| `prd`       | `template-prd` | `template-prd-api`, free plan | from CI, on request      |
+| Environment | Neon project   | Render service                | Deploys                          |
+| ----------- | -------------- | ----------------------------- | -------------------------------- |
+| `dev`       | `template-dev` | none (run the API locally)    |                                  |
+| `stg`       | `template-stg` | `template-stg-api`, free plan | by Render, after the checks pass |
+| `prd`       | `template-prd` | `template-prd-api`, free plan | from CI, on request              |
 
-Neither service deploys by itself (`autoDeployTrigger: "off"`): GitHub Actions deploys through the Render API. After step d, deploy once from the CLI: `render deploys create <service-id> --wait`. Later deploys come from the workflows in [docs/releasing.md](../docs/releasing.md).
+Staging deploys each push to `main` once every GitHub check passes (`autoDeployTrigger: checksPass`). Production never deploys by itself (`autoDeployTrigger: "off"`). After step d, deploy each service once from the CLI: `render deploys create <service-id> --wait`. Later production deploys come from the release workflow in [docs/releasing.md](../docs/releasing.md).
 
 ## Checks without credentials
 

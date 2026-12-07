@@ -76,7 +76,7 @@ Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 buck
 
 ## Releasing
 
-GitHub Actions deploys staging after every green push to `main`. Production is released by hand with a tag or SHA, and there is a rollback workflow. Migrations run before each deploy. The steps, and what a rollback does not undo, are in [docs/releasing.md](docs/releasing.md).
+Render deploys staging after every push to `main` once all GitHub checks pass. Production is released by hand with a tag or SHA, through the Render CLI in a GitHub Actions workflow, and you roll back by releasing the previous tag. Migrations run before each deploy goes live. The steps, and what a rollback does not undo, are in [docs/releasing.md](docs/releasing.md).
 
 ## Database
 
