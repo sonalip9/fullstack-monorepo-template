@@ -24,13 +24,13 @@
     "rename-scope": "node scripts/rename-scope.mjs"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@template/config": "workspace:*",
     "eslint": "catalog:",
     "husky": "9.1.7",
-    "lint-staged": "17.6.0",
-    "prettier": "3.9.10",
-    "turbo": "2.11.9"
+    "lint-staged": "17.6.3",
+    "prettier": "3.10.2",
+    "turbo": "2.11.13"
   }
 }
