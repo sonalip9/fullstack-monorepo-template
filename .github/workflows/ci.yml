@@ -73,28 +73,3 @@ jobs:
         run: |
           terraform -chdir=bootstrap init -backend=false -input=false
           terraform -chdir=bootstrap validate
-
-  deploy-staging:
-    # Only after every check passed, and only for a push to main.
-    needs: [check, terraform]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: staging
-    concurrency:
-      group: deploy-staging
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-      - name: Deploy and wait until live
-        env:
-          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
-        run: |
-          if [ -z "$RENDER_SERVICE_ID" ]; then
-            echo "::notice::No RENDER_SERVICE_ID in the staging environment, so there is nothing to deploy."
-            exit 0
-          fi
-          node scripts/render-deploy.mjs deploy "$GITHUB_SHA"
