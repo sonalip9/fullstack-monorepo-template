@@ -1,7 +1,8 @@
 name: Release to production
 
 # Run by hand from the Actions tab. Deploys one commit (a tag or a SHA) to the
-# production Render service. The `production` environment can require a reviewer.
+# production Render service with the Render CLI. The `production` environment
+# can require a reviewer. To roll back, run it again with the previous tag.
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +18,11 @@ permissions:
 concurrency:
   group: deploy-production
   cancel-in-progress: false
+
+env:
+  RENDER_CLI_VERSION: 2.41.1
+  # SHA-256 of cli_<version>_linux_amd64.zip, from the release's cli_<version>_SHA256SUMS file.
+  RENDER_CLI_SHA256: 09b2cc310498335dac4456ed1ea4db74e04e19f128cf8dc6899d07a731685b66
 
 jobs:
   release:
@@ -39,11 +45,17 @@ jobs:
             echo "The CI job 'check' did not succeed for $SHA (result: ${conclusion:-none})."
             exit 1
           fi
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
+      - name: Install the Render CLI
+        run: |
+          zip="cli_${RENDER_CLI_VERSION}_linux_amd64.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$zip" "https://github.com/render-oss/cli/releases/download/v${RENDER_CLI_VERSION}/$zip"
+          echo "$RENDER_CLI_SHA256  $RUNNER_TEMP/$zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/render-cli"
+          sudo install "$RUNNER_TEMP/render-cli/cli_v${RENDER_CLI_VERSION}" /usr/local/bin/render
+          render --version
       - name: Deploy and wait until live
         env:
+          CI: true
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
-        run: node scripts/render-deploy.mjs deploy "${{ steps.commit.outputs.sha }}"
+        run: render deploys create "$RENDER_SERVICE_ID" --commit "${{ steps.commit.outputs.sha }}" --wait --confirm --output json
