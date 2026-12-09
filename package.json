@@ -21,7 +21,7 @@
     "check": "turbo run lint typecheck test build",
     "format": "prettier --write .",
     "prepare": "husky",
-    "rename-scope": "node scripts/rename-scope.mjs"
+    "template": "node packages/cli/src/main.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
