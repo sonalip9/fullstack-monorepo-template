@@ -5,16 +5,19 @@ import { parseArgs } from 'node:util';
 import { NodeShell } from './adapters/node-shell.ts';
 import { NodeWorkspace } from './adapters/node-workspace.ts';
 import { consoleLogger, terminalPrompter } from './adapters/terminal.ts';
+import { infra } from './application/infra/run.ts';
 import { setup } from './application/setup.ts';
 import { status } from './application/status.ts';
 import { upgrade } from './application/upgrade.ts';
 import { migrations } from './migrations/index.ts';
+import { ENVIRONMENTS, parseEnvironments } from './domain/infra.ts';
 import type { Dependencies } from './ports.ts';
 
 const USAGE = `Usage: pnpm template <command> [options]
 
 Commands:
   setup     Check tools, create .env files, optionally rename the package scope, install.
+  infra     Walk through Doppler, Terraform, Neon, Render and GitHub setup. Asks before each step.
   upgrade   Apply the migrations between the recorded version and this template's version.
   status    Show the recorded version and pending migrations.
 
@@ -22,6 +25,8 @@ Options:
   --scope <@name>   setup: package scope to use (default: ask, or keep the current one)
   -y, --yes         setup: do not ask questions
   --skip-install    setup: do not run pnpm install
+  --skip-infra      setup: do not offer the infrastructure walkthrough
+  --env <list>      infra: environments to set up, such as dev,stg (default: ask)
   --from <x.y.z>    upgrade: the version this repository was created from (no .template.json yet)
   --dry-run         setup, upgrade: show what would change and write nothing
   -h, --help        show this help
@@ -35,6 +40,8 @@ async function main(argv: string[]): Promise<number> {
       scope: { type: 'string' },
       yes: { type: 'boolean', short: 'y', default: false },
       'skip-install': { type: 'boolean', default: false },
+      'skip-infra': { type: 'boolean', default: false },
+      env: { type: 'string' },
       from: { type: 'string' },
       'dry-run': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -60,15 +67,30 @@ async function main(argv: string[]): Promise<number> {
   };
 
   switch (command) {
-    case 'setup':
-      return setup(dependencies, {
+    case 'setup': {
+      const interactive = !values.yes && Boolean(process.stdin.isTTY);
+      const code = await setup(dependencies, {
         scope: values.scope,
-        yes: values.yes || !process.stdin.isTTY,
+        yes: !interactive,
         skipInstall: values['skip-install'],
         dryRun: values['dry-run'],
         nodeVersion: process.versions.node,
         templateVersion,
       });
+      const offer = code === 0 && interactive && !values['dry-run'] && !values['skip-infra'];
+      if (
+        offer &&
+        (await terminalPrompter.confirm(
+          'Set up the infrastructure now (Doppler, Terraform, Neon, Render)?',
+          false,
+        ))
+      ) {
+        return runInfra(dependencies, values.env, templateVersion);
+      }
+      return code;
+    }
+    case 'infra':
+      return runInfra(dependencies, values.env, templateVersion);
     case 'upgrade':
       return upgrade(dependencies, {
         target: templateVersion,
@@ -81,6 +103,29 @@ async function main(argv: string[]): Promise<number> {
     default:
       console.error(`Unknown command "${command}".\n\n${USAGE}`);
       return 1;
+  }
+}
+
+async function runInfra(
+  dependencies: Dependencies,
+  env: string | undefined,
+  templateVersion: string,
+): Promise<number> {
+  const interactive = Boolean(process.stdin.isTTY);
+  try {
+    const answer =
+      env ??
+      (interactive
+        ? await terminalPrompter.ask('Environments to set up', ENVIRONMENTS.join(','))
+        : '');
+    return infra(dependencies, {
+      envs: parseEnvironments(answer || ENVIRONMENTS.join(',')),
+      templateVersion,
+      interactive,
+    });
+  } catch (error) {
+    consoleLogger.error((error as Error).message);
+    return 1;
   }
 }
 
