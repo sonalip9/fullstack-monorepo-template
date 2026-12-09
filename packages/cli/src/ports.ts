@@ -12,6 +12,11 @@ export interface ShellResult {
   readonly stdout: string;
 }
 
+export interface ShellOptions {
+  readonly capture?: boolean;
+  readonly cwd?: string;
+}
+
 export interface Shell {
   /** `capture` keeps output for the caller. Otherwise it streams to the terminal. */
   run(
@@ -23,6 +28,8 @@ export interface Shell {
 
 export interface Prompter {
   ask(question: string, fallback: string): Promise<string>;
+  /** A yes/no question. Enter takes `fallback`. */
+  confirm(question: string, fallback: boolean): Promise<boolean>;
 }
 
 export interface Logger {

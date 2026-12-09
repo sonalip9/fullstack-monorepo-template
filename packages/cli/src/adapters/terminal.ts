@@ -7,14 +7,23 @@ export const consoleLogger: Logger = {
   error: (message) => console.error(message),
 };
 
+async function readLine(prompt: string): Promise<string> {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return (await rl.question(prompt)).trim();
+  } finally {
+    // Closed after every question, so a child process started next owns the keyboard.
+    rl.close();
+  }
+}
+
 export const terminalPrompter: Prompter = {
   async ask(question, fallback) {
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      const answer = (await rl.question(`${question} [${fallback}]: `)).trim();
-      return answer || fallback;
-    } finally {
-      rl.close();
-    }
+    return (await readLine(`${question} [${fallback}]: `)) || fallback;
+  },
+  async confirm(question, fallback) {
+    const answer = (await readLine(`${question} [${fallback ? 'Y/n' : 'y/N'}]: `)).toLowerCase();
+    if (!answer) return fallback;
+    return answer === 'y' || answer === 'yes';
   },
 };
