@@ -25,11 +25,13 @@ The API and its clients share types, lint rules and TypeScript settings. In one 
 ## Quick start
 
 ```bash
-pnpm install
-cp apps/api/.env.example apps/api/.env   # then set DATABASE_URL
+node packages/cli/src/main.ts setup   # checks Node and pnpm, creates the .env files, runs pnpm install
+# set DATABASE_URL in apps/api/.env
 pnpm --filter @template/api db:migrate   # create the tables
 pnpm dev
 ```
+
+`setup` works before the first `pnpm install`, asks for a package scope (Enter keeps `@template`) and never overwrites an existing `.env`. Afterwards it is `pnpm template setup`. Add `--dry-run` to see what it would change, `--yes` to skip questions, `--skip-install` to leave the install to you. To do it by hand: `pnpm install` and `cp apps/api/.env.example apps/api/.env`.
 
 `pnpm dev` starts the API on port 3000 and the web app on port 3001. Open http://localhost:3001 to see the `HealthCard` filled from the API, or call the API directly:
 
@@ -142,6 +144,7 @@ flowchart TD
   packages --> config["packages/config<br/>@template/config"]
   docs --> adr["docs/adr"]
   docs --> swapping["docs/swapping"]
+  packages --> cli["packages/cli<br/>setup and upgrade CLI"]
   api -->|imports HealthResponse, Note| types
   api -->|Prisma adapter| db[("Postgres, Neon")]
   web -->|HealthCard| ui
@@ -170,6 +173,7 @@ Run from the repository root. Turborepo runs each one in every package that defi
 | `pnpm test`        | Vitest (API unit, e2e and contract tests, UI component tests) |
 | `pnpm check`       | `lint`, `typecheck`, `test` and `build` in one run            |
 | `pnpm format`      | Prettier over the whole repo                                  |
+| `pnpm template`    | Setup and upgrade CLI: `setup`, `upgrade`, `status`           |
 
 Limit a run to one package and what it depends on:
 
@@ -188,16 +192,19 @@ pnpm turbo run build --filter=@template/api
 ## Use it as your own
 
 1. Create a repository from this template.
-2. Rename the package scope to your own (it replaces `@template/` everywhere and refreshes the lockfile):
+2. Set it up with your own package scope (it replaces `@template/` everywhere, creates the `.env` files and refreshes the lockfile):
 
    ```bash
-   pnpm rename-scope @acme
+   node packages/cli/src/main.ts setup --scope @acme
    ```
 
-3. Run `pnpm check`.
+3. Run `pnpm check`, and commit `.template.json`.
+
+To take a later template release, see [docs/upgrading.md](docs/upgrading.md): `pnpm template upgrade` applies the migrations between your version and the release.
 
 ## Docs
 
+- [Upgrading from a newer template release](docs/upgrading.md)
 - [Architecture decisions](docs/adr)
 - [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md), [infrastructure as code](docs/swapping/infrastructure-as-code.md), [hosting](docs/swapping/hosting.md), [CI/CD](docs/swapping/ci-cd.md)
 
