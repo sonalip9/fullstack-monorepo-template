@@ -1,0 +1,8 @@
+import type { Migration } from '../domain/migration.ts';
+
+/**
+ * Every migration, in any order: `planUpgrade` sorts them. Add one here when a
+ * release changes something a repository made from the template has to follow.
+ * See docs/upgrading.md.
+ */
+export const migrations: readonly Migration[] = [];
