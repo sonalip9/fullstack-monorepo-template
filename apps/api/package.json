@@ -30,7 +30,7 @@
   "devDependencies": {
     "@nestjs/cli": "12.0.15",
     "@nestjs/testing": "catalog:",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@template/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/supertest": "7.2.1",
