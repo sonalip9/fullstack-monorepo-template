@@ -6,6 +6,7 @@ import {
   neonUrlScript,
   parseBlueprintId,
   parseDopplerEntries,
+  parseEnvironments,
   parseGithubRemote,
   parseTerraformOutputs,
   repoUrl,
@@ -117,5 +118,15 @@ describe('neonHostProblems', () => {
 
   it('flags swapped hosts', () => {
     expect(neonHostProblems('ep-1.x.neon.tech', 'ep-1-pooler.x.neon.tech')).toHaveLength(2);
+  });
+});
+
+describe('parseEnvironments', () => {
+  it('accepts commas or spaces, orders and removes duplicates', () => {
+    expect(parseEnvironments('prd, dev dev')).toEqual(['dev', 'prd']);
+  });
+
+  it.each(['', 'qa', 'dev,qa'])('rejects %j', (text) => {
+    expect(() => parseEnvironments(text)).toThrow(/Unknown environment/);
   });
 });

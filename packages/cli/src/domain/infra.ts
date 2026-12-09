@@ -177,3 +177,15 @@ export function neonHostProblems(pooledHost: string, directHost: string): string
     problems.push('DIRECT_URL should use the direct host, not the pooled one.');
   return problems;
 }
+
+/** Reads "dev,stg" or "dev stg" into environments, in the order of ENVIRONMENTS, without duplicates. */
+export function parseEnvironments(text: string): EnvironmentName[] {
+  const names = text.split(/[\s,]+/).filter(Boolean);
+  const unknown = names.filter((name) => !isEnvironmentName(name));
+  if (names.length === 0 || unknown.length > 0) {
+    throw new Error(
+      `Unknown environment ${unknown.length > 0 ? `"${unknown.join('", "')}"` : '(none given)'}. Use ${ENVIRONMENTS.join(', ')}.`,
+    );
+  }
+  return ENVIRONMENTS.filter((env) => names.includes(env));
+}

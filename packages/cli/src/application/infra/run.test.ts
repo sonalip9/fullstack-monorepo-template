@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import { fakeDependencies } from '../../testing/fakes.ts';
+import { infra, type InfraOptions } from './run.ts';
+
+const DOPPLER_YAML = `setup:
+  - project: app
+    config: dev
+    path: ./
+  - project: app-infra
+    config: dev
+    path: infra
+`;
+
+const repo = (extra: Record<string, string> = {}) => ({
+  'doppler.yaml': DOPPLER_YAML,
+  'packages/config/package.json': '{"name":"@acme/config"}',
+  ...extra,
+});
+
+const options = (overrides: Partial<InfraOptions> = {}): InfraOptions => ({
+  envs: ['dev'],
+  templateVersion: '0.7.0',
+  interactive: true,
+  ...overrides,
+});
+
+const state = (files: Map<string, string>) => JSON.parse(files.get('.template.json') ?? '{}');
+
+describe('infra', () => {
+  it('refuses without a terminal', async () => {
+    const { dependencies, logger } = fakeDependencies(repo());
+    expect(await infra(dependencies, options({ interactive: false }))).toBe(1);
+    expect(logger.text).toContain('needs a terminal');
+  });
+
+  it('names the tools that are missing', async () => {
+    const { dependencies, logger, shell } = fakeDependencies(repo());
+    shell.results.set('doppler --version', { code: 127, stdout: '' });
+    shell.results.set('terraform --version', { code: 127, stdout: '' });
+    shell.results.set('tofu --version', { code: 127, stdout: '' });
+    expect(await infra(dependencies, options())).toBe(1);
+    expect(logger.text).toContain('doppler, terraform (or tofu)');
+  });
+
+  it('walks a new dev environment from login to database URLs', async () => {
+    const { dependencies, shell, workspace, logger } = fakeDependencies(repo());
+    shell.results.set('doppler me', { code: 1, stdout: '' });
+    shell.results.set('doppler projects get app', { code: 1, stdout: '' });
+    shell.results.set('doppler projects get app-infra', { code: 1, stdout: '' });
+    shell.patterns.push([/^doppler secrets --only-names/, { code: 0, stdout: '' }]);
+    shell.results.set('terraform output -json', {
+      code: 0,
+      stdout: JSON.stringify({
+        state_bucket_name: { value: 'tf-state' },
+        state_endpoint: { value: 'https://acct.r2.cloudflarestorage.com' },
+      }),
+    });
+    shell.results.set('doppler run -- terraform output -raw neon_project_id', {
+      code: 0,
+      stdout: 'proj-1\n',
+    });
+    shell.patterns.push([
+      /^bash -c doppler secrets get/,
+      { code: 0, stdout: 'ep-1.x.neon.tech\n' },
+    ]);
+
+    expect(await infra(dependencies, options())).toBe(0);
+
+    expect(shell.calls).toEqual(
+      expect.arrayContaining([
+        'doppler login',
+        'doppler projects create app --description Created by pnpm template infra',
+        'doppler secrets set CLOUDFLARE_API_TOKEN --project app-infra --config dev',
+        'pnpm secrets:setup',
+        'doppler run -- terraform init @infra/bootstrap',
+        'doppler run -- terraform apply @infra/bootstrap',
+        'doppler run -- terraform init -backend-config=../backend.hcl @infra/envs/dev',
+        'doppler run -- terraform apply @infra/envs/dev',
+      ]),
+    );
+    expect(workspace.files.get('infra/envs/backend.hcl')).toContain('bucket = "tf-state"');
+    expect(state(workspace.files).infraDone).toEqual(
+      expect.arrayContaining(['doppler-setup', 'tf-apply:dev', 'secret:TF_VAR_NEON_ORG_ID']),
+    );
+    // The pooled host check warns: both hosts above lack -pooler.
+    expect(logger.text).toContain('warn: DATABASE_URL should use the pooled host');
+    expect(logger.text).not.toMatch(/postgres(ql)?:\/\//);
+  });
+
+  it('pipes connection strings through bash without passing them as arguments', async () => {
+    const { dependencies, shell } = fakeDependencies(repo());
+    shell.results.set('doppler me', { code: 1, stdout: '' });
+    shell.patterns.push([/^doppler secrets --only-names/, { code: 0, stdout: '' }]);
+    shell.results.set('terraform output -json', {
+      code: 0,
+      stdout: '{"state_bucket_name":{"value":"b"},"state_endpoint":{"value":"https://a.b"}}',
+    });
+    shell.results.set('doppler run -- terraform output -raw neon_project_id', {
+      code: 0,
+      stdout: 'p1\n',
+    });
+    shell.patterns.push([/^bash -c doppler secrets get/, { code: 0, stdout: 'ep-1-pooler.x\n' }]);
+    await infra(dependencies, options());
+    const piped = shell.calls.filter((call) => call.includes('connection-string'));
+    expect(piped).toHaveLength(2);
+    expect(piped[0]).toMatch(/--pooled/);
+    expect(piped[0]).toMatch(/bash neonctl p1 DATABASE_URL app dev @infra$/);
+    expect(piped[1]).toMatch(/bash neonctl p1 DIRECT_URL app dev @infra$/);
+  });
+
+  it('skips what is already done and runs nothing', async () => {
+    const files = repo({
+      'infra/bootstrap/terraform.tfstate': '{}',
+      'infra/envs/backend.hcl': 'x',
+      'infra/envs/dev/.terraform': '',
+      '.template.json': JSON.stringify({
+        version: '0.7.0',
+        scope: '@acme',
+        applied: [],
+        infraDone: ['doppler-setup', 'tf-apply:dev'],
+      }),
+    });
+    const { dependencies, shell, logger } = fakeDependencies(files);
+    shell.patterns.push([
+      /^doppler secrets --only-names/,
+      {
+        code: 0,
+        stdout:
+          'CLOUDFLARE_API_TOKEN TF_VAR_CLOUDFLARE_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY NEON_API_KEY TF_VAR_NEON_ORG_ID DATABASE_URL DIRECT_URL',
+      },
+    ]);
+
+    expect(await infra(dependencies, options())).toBe(0);
+
+    expect(logger.text).toContain('Infrastructure is ready');
+    expect(logger.text).not.toContain('Run this step');
+    expect(
+      shell.calls.filter((call) => !call.includes('--version') && !call.includes('--only-names')),
+    ).toEqual(['doppler me', 'doppler projects get app', 'doppler projects get app-infra']);
+  });
+
+  it('stops without error when the person declines a step, and says how to resume', async () => {
+    const { dependencies, shell, logger } = fakeDependencies(repo(), [], [false]);
+    shell.results.set('doppler me', { code: 1, stdout: '' });
+    expect(await infra(dependencies, options())).toBe(0);
+    expect(logger.text).toContain('Run `pnpm template infra` again');
+    expect(shell.calls).not.toContain('doppler login');
+  });
+
+  it('remembers an optional step that was skipped', async () => {
+    const all = [
+      'CLOUDFLARE_API_TOKEN',
+      'TF_VAR_CLOUDFLARE_ACCOUNT_ID',
+      'AWS_ACCESS_KEY_ID',
+      'AWS_SECRET_ACCESS_KEY',
+      'NEON_API_KEY',
+    ];
+    const { dependencies, shell, workspace } = fakeDependencies(
+      repo({ 'infra/bootstrap/terraform.tfstate': '{}', 'infra/envs/backend.hcl': 'x' }),
+      [],
+      [false],
+    );
+    shell.patterns.push([/^doppler secrets --only-names/, { code: 0, stdout: all.join(' ') }]);
+    await infra(dependencies, options());
+    expect(state(workspace.files).infraDone).toContain('secret:TF_VAR_NEON_ORG_ID');
+    expect(shell.calls).not.toContain(
+      'doppler secrets set TF_VAR_NEON_ORG_ID --project app-infra --config dev',
+    );
+  });
+
+  it('reports a failing command and keeps earlier progress', async () => {
+    const { dependencies, shell, logger } = fakeDependencies(repo());
+    shell.results.set('doppler me', { code: 1, stdout: '' });
+    shell.results.set('doppler login', { code: 1, stdout: '' });
+    expect(await infra(dependencies, options())).toBe(1);
+    expect(logger.text).toContain('`doppler login` exited with code 1');
+  });
+});
+
+describe('infra for a deployed environment', () => {
+  const done = () => {
+    const names =
+      'CLOUDFLARE_API_TOKEN TF_VAR_CLOUDFLARE_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY NEON_API_KEY TF_VAR_NEON_ORG_ID DATABASE_URL DIRECT_URL CORS_ORIGIN';
+    return {
+      files: repo({
+        'infra/bootstrap/terraform.tfstate': '{}',
+        'infra/envs/backend.hcl': 'x',
+        'infra/envs/stg/.terraform': '',
+        '.template.json': JSON.stringify({
+          version: '0.7.0',
+          scope: '@acme',
+          applied: [],
+          infraDone: ['doppler-setup', 'tf-apply:stg'],
+        }),
+      }),
+      names,
+    };
+  };
+
+  const setup = (confirmations: boolean[]) => {
+    const { files, names } = done();
+    const fakes = fakeDependencies(files, ['https://github.com/me/r'], confirmations);
+    fakes.shell.patterns.push([/^doppler secrets --only-names/, { code: 0, stdout: names }]);
+    fakes.shell.results.set('git remote get-url origin', {
+      code: 0,
+      stdout: 'git@github.com:me/r.git\n',
+    });
+    fakes.shell.results.set(
+      'render ea blueprints create --repo https://github.com/me/r --branch main --output json',
+      {
+        code: 0,
+        stdout: '{"id":"bp-1"}',
+      },
+    );
+    return fakes;
+  };
+
+  it('creates and approves the Render blueprint after the plan is confirmed', async () => {
+    // login run, blueprint run, approve plan, doppler sync run, sync confirmed
+    const { dependencies, shell, workspace } = setup([true, true, true, true, true]);
+    expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(0);
+    expect(shell.calls).toEqual(
+      expect.arrayContaining([
+        'render login',
+        'render blueprints validate render.yaml',
+        'render ea blueprints plan bp-1',
+        'render ea blueprints approve bp-1 --output json',
+      ]),
+    );
+    expect(state(workspace.files).infraDone).toEqual(
+      expect.arrayContaining(['render-login', 'render-blueprint', 'doppler-render-sync']),
+    );
+  });
+
+  it('does not approve a plan the person rejects, and does not remember the step', async () => {
+    const { dependencies, shell, workspace, logger } = setup([true, true, false]);
+    expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(1);
+    expect(logger.text).toContain('Plan not approved');
+    expect(shell.calls.some((call) => call.includes('approve'))).toBe(false);
+    expect(state(workspace.files).infraDone).not.toContain('render-blueprint');
+  });
+});
