@@ -39,12 +39,16 @@ export class MemoryWorkspace implements Workspace {
 export class RecordingShell implements Shell {
   readonly calls: string[] = [];
   readonly results = new Map<string, ShellResult>();
+  /** Matched against the whole command line when there is no exact entry in `results`. */
+  readonly patterns: [RegExp, ShellResult][] = [];
 
   /** Calls as "command args", with " @cwd" appended when a folder was given. */
   run(command: string, args: readonly string[], options: ShellOptions = {}): Promise<ShellResult> {
     const line = [command, ...args].join(' ');
     this.calls.push(options.cwd ? `${line} @${options.cwd}` : line);
-    return Promise.resolve(this.results.get(line) ?? { code: 0, stdout: '12.14.0\n' });
+    const found =
+      this.results.get(line) ?? this.patterns.find(([pattern]) => pattern.test(line))?.[1];
+    return Promise.resolve(found ?? { code: 0, stdout: '12.14.0\n' });
   }
 }
 
