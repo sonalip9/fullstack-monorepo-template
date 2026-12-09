@@ -8,6 +8,15 @@ describe('state', () => {
     expect(parseState(serializeState(state))).toEqual(state);
   });
 
+  it('keeps infraDone when present and treats it as optional', () => {
+    const withInfra = { ...state, infraDone: ['a:b'] };
+    expect(parseState(serializeState(withInfra))).toEqual(withInfra);
+    expect(parseState(serializeState(state)).infraDone).toBeUndefined();
+    expect(() =>
+      parseState('{"version":"1.0.0","scope":"@a","applied":[],"infraDone":[1]}'),
+    ).toThrow(/infraDone/);
+  });
+
   it('ends with a newline', () => {
     expect(serializeState(state).endsWith('}\n')).toBe(true);
   });

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import type { Shell, ShellResult } from '../ports.ts';
+import { join } from 'node:path';
+import type { Shell, ShellOptions, ShellResult } from '../ports.ts';
 
 export class NodeShell implements Shell {
   private readonly cwd: string;
@@ -8,14 +9,10 @@ export class NodeShell implements Shell {
     this.cwd = cwd;
   }
 
-  run(
-    command: string,
-    args: readonly string[],
-    options: { capture?: boolean } = {},
-  ): Promise<ShellResult> {
+  run(command: string, args: readonly string[], options: ShellOptions = {}): Promise<ShellResult> {
     return new Promise((resolve, reject) => {
       const child = spawn(command, args, {
-        cwd: this.cwd,
+        cwd: options.cwd ? join(this.cwd, options.cwd) : this.cwd,
         stdio: options.capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
       });
       let stdout = '';

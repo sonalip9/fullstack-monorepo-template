@@ -1,4 +1,12 @@
-import type { Dependencies, Logger, Prompter, Shell, ShellResult, Workspace } from '../ports.ts';
+import type {
+  Dependencies,
+  Logger,
+  Prompter,
+  Shell,
+  ShellOptions,
+  ShellResult,
+  Workspace,
+} from '../ports.ts';
 
 export class MemoryWorkspace implements Workspace {
   readonly files: Map<string, string>;
@@ -32,9 +40,10 @@ export class RecordingShell implements Shell {
   readonly calls: string[] = [];
   readonly results = new Map<string, ShellResult>();
 
-  run(command: string, args: readonly string[]): Promise<ShellResult> {
+  /** Calls as "command args", with " @cwd" appended when a folder was given. */
+  run(command: string, args: readonly string[], options: ShellOptions = {}): Promise<ShellResult> {
     const line = [command, ...args].join(' ');
-    this.calls.push(line);
+    this.calls.push(options.cwd ? `${line} @${options.cwd}` : line);
     return Promise.resolve(this.results.get(line) ?? { code: 0, stdout: '12.14.0\n' });
   }
 }
@@ -43,9 +52,17 @@ export class ScriptedPrompter implements Prompter {
   readonly questions: string[] = [];
 
   private readonly answers: string[];
+  private readonly confirmations: boolean[];
 
-  constructor(answers: string[] = []) {
+  constructor(answers: string[] = [], confirmations: boolean[] = []) {
     this.answers = answers;
+    this.confirmations = confirmations;
+  }
+
+  /** Scripted answers first, then the default. */
+  confirm(question: string, fallback: boolean): Promise<boolean> {
+    this.questions.push(question);
+    return Promise.resolve(this.confirmations.shift() ?? fallback);
   }
 
   ask(question: string, fallback: string): Promise<string> {
@@ -64,10 +81,14 @@ export class CollectingLogger implements Logger {
   }
 }
 
-export function fakeDependencies(files: Record<string, string> = {}, answers: string[] = []) {
+export function fakeDependencies(
+  files: Record<string, string> = {},
+  answers: string[] = [],
+  confirmations: boolean[] = [],
+) {
   const workspace = new MemoryWorkspace(files);
   const shell = new RecordingShell();
-  const prompter = new ScriptedPrompter(answers);
+  const prompter = new ScriptedPrompter(answers, confirmations);
   const logger = new CollectingLogger();
   const dependencies: Dependencies = { workspace, shell, prompter, logger };
   return { workspace, shell, prompter, logger, dependencies };
