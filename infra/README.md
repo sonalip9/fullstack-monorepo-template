@@ -12,6 +12,8 @@ infra/
     └── prd/
 ```
 
+`pnpm template infra` runs the steps below for you, asking before each one and skipping what is done ([ADR-0012](../docs/adr/0012-an-interactive-walkthrough-sets-up-the-infrastructure.md)). This page is the manual version, and the source the CLI follows.
+
 ## Requirements
 
 - Terraform 1.10 or newer (this template is checked with 1.17.3). OpenTofu works too: replace `terraform` with `tofu`.

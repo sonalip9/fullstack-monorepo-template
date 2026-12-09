@@ -74,6 +74,8 @@ The API checks its environment at startup and names every missing or invalid var
 
 ## Infrastructure
 
+`pnpm template infra` walks through all of this, one confirmed step at a time: Doppler login, projects and credentials, the state bucket, each environment's database, the Render services and the GitHub release environment. It skips what is already done, so you can stop and run it again. `pnpm template setup` offers it at the end. Pick environments with `--env dev,stg`. It never sees a secret: Doppler, `gh` and `render` ask you for those. The manual steps are below.
+
 Terraform lives in `infra/`: a bootstrap layer that creates a Cloudflare R2 bucket for state, a tested `environment` module that creates a Neon project, and one folder per environment (`dev`, `stg`, `prd`). The CI job checks formatting, validates every folder and runs the module's tests without any credentials. The API's free Render services are described in `render.yaml`. Setup steps are in [infra/README.md](infra/README.md).
 
 ## Releasing
@@ -173,7 +175,7 @@ Run from the repository root. Turborepo runs each one in every package that defi
 | `pnpm test`        | Vitest (API unit, e2e and contract tests, UI component tests) |
 | `pnpm check`       | `lint`, `typecheck`, `test` and `build` in one run            |
 | `pnpm format`      | Prettier over the whole repo                                  |
-| `pnpm template`    | Setup and upgrade CLI: `setup`, `upgrade`, `status`           |
+| `pnpm template`    | CLI: `setup`, `infra`, `upgrade`, `status`                    |
 
 Limit a run to one package and what it depends on:
 
