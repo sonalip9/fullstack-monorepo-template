@@ -1,0 +1,22 @@
+{
+  "name": "@template/cli",
+  "private": true,
+  "version": "0.7.0",
+  "type": "module",
+  "description": "Sets up a repository made from this template and applies upgrade migrations.",
+  "bin": {
+    "template": "./src/main.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@template/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
