@@ -37,8 +37,11 @@ async function secretNames(
 }
 
 async function githubRepo(ctx: InfraContext): Promise<GithubRepo> {
-  const remote = await exec(ctx, 'git', ['remote', 'get-url', 'origin'], { capture: true });
-  const found = parseGithubRemote(remote);
+  // A fresh repository has no origin yet, so a failure here means "ask", not "stop".
+  const remote = await ctx.shell
+    .run('git', ['remote', 'get-url', 'origin'], { capture: true })
+    .catch(() => ({ code: 1, stdout: '' }));
+  const found = remote.code === 0 ? parseGithubRemote(remote.stdout) : undefined;
   if (found) return found;
   const answer = await ctx.prompter.ask('GitHub repository (owner/name)', '');
   const [owner, name] = answer.split('/');
