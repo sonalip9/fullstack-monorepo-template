@@ -14,15 +14,17 @@ beforeEach(async () => {
   await writeFile(join(root, 'sub/b.txt'), 'more');
   await writeFile(join(root, 'img.bin'), Buffer.from([1, 0, 2]));
   await writeFile(join(root, 'untracked.txt'), 'x');
+  await writeFile(join(root, 'secret.env'), 'x');
+  await writeFile(join(root, '.gitignore'), '*.env\n');
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['add', 'a.txt', 'sub/b.txt', 'img.bin'], { cwd: root });
 });
 
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-it('lists tracked text files only', async () => {
+it('lists tracked and new unignored text files, not binary or ignored ones', async () => {
   const files = await new NodeWorkspace(root).listTextFiles();
-  expect(files.sort()).toEqual(['a.txt', 'sub/b.txt']);
+  expect(files.sort()).toEqual(['.gitignore', 'a.txt', 'sub/b.txt', 'untracked.txt']);
 });
 
 it('reads, writes (creating folders) and checks existence', async () => {

@@ -30,11 +30,16 @@ export class NodeWorkspace implements Workspace {
     await writeFile(file, content);
   }
 
+  /** Tracked files plus new ones that are not ignored, so a repository that was just `git init`ed works. */
   async listTextFiles(): Promise<string[]> {
-    const { stdout } = await run('git', ['ls-files', '-z'], {
-      cwd: this.root,
-      maxBuffer: 64 * 1024 * 1024,
-    });
+    const { stdout } = await run(
+      'git',
+      ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+      {
+        cwd: this.root,
+        maxBuffer: 64 * 1024 * 1024,
+      },
+    );
     const tracked = stdout.split('\0').filter(Boolean);
     const text: string[] = [];
     for (const path of tracked) {
