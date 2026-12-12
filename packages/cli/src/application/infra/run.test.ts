@@ -232,6 +232,21 @@ describe('infra for a deployed environment', () => {
     );
   });
 
+  it('asks for the repository when there is no origin remote', async () => {
+    const { dependencies, shell } = setup([true, true, true, true, true]);
+    shell.results.set('git remote get-url origin', { code: 2, stdout: '' });
+    shell.results.set(
+      'render ea blueprints create --repo https://github.com/you/new --branch main --output json',
+      { code: 0, stdout: '{"id":"bp-2"}' },
+    );
+    // The first answer feeds "GitHub repository", the second "Repository URL".
+    const answers = ['you/new', 'https://github.com/you/new'];
+    dependencies.prompter.ask = (_question, fallback) =>
+      Promise.resolve(answers.shift() ?? fallback);
+    expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(0);
+    expect(shell.calls).toContain('render ea blueprints plan bp-2');
+  });
+
   it('does not approve a plan the person rejects, and does not remember the step', async () => {
     const { dependencies, shell, workspace, logger } = setup([true, true, false]);
     expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(1);
