@@ -175,7 +175,7 @@ Run from the repository root. Turborepo runs each one in every package that defi
 | `pnpm test`        | Vitest (API unit, e2e and contract tests, UI component tests) |
 | `pnpm check`       | `lint`, `typecheck`, `test` and `build` in one run            |
 | `pnpm format`      | Prettier over the whole repo                                  |
-| `pnpm template`    | CLI: `setup`, `infra`, `upgrade`, `status`                    |
+| `pnpm template`    | CLI: `init`, `setup`, `infra`, `upgrade`, `status`            |
 
 Limit a run to one package and what it depends on:
 
@@ -193,14 +193,15 @@ pnpm turbo run build --filter=@template/api
 
 ## Use it as your own
 
-1. Create a repository from this template.
-2. Set it up with your own package scope (it replaces `@template/` everywhere, creates the `.env` files and refreshes the lockfile):
+Create a new repository from the template with its own history and package scope. From a checkout of this repository:
 
-   ```bash
-   node packages/cli/src/main.ts setup --scope @acme
-   ```
+```bash
+node packages/cli/src/main.ts init ../my-app --scope @acme
+```
 
-3. Run `pnpm check`, and commit `.template.json`.
+It copies the committed files into `../my-app`, runs `git init`, renames the scope, creates the `.env` files, runs `pnpm install`, makes the first commit and offers the [infrastructure walkthrough](#infrastructure). Add `--dry-run` to see the plan first. To start from a release without cloning it yourself, point it at the template: `--template https://github.com/<owner>/<repo>.git --ref v0.7.0` (the CLI that runs is still the one in your checkout).
+
+Prefer GitHub's **Use this template** button? Clone your new repository and run `node packages/cli/src/main.ts setup --scope @acme` inside it. Then run `pnpm check`, and commit `.template.json`.
 
 To take a later template release, see [docs/upgrading.md](docs/upgrading.md): `pnpm template upgrade` applies the migrations between your version and the release.
 
