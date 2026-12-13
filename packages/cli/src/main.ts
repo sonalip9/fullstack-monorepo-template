@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -12,10 +12,11 @@ import { setup } from './application/setup.ts';
 import { status } from './application/status.ts';
 import { upgrade } from './application/upgrade.ts';
 import { migrations } from './migrations/index.ts';
+import { resolveCommand } from './domain/command.ts';
 import { ENVIRONMENTS, parseEnvironments } from './domain/infra.ts';
 import type { Dependencies } from './ports.ts';
 
-const USAGE = `Usage: pnpm template <command> [options]
+const USAGE = `Usage: pnpm template <command> [options]\n       npm create @sonalip9/fullstack-monorepo <dir> [options]
 
 Commands:
   init <dir>  Create a new repository from the template in <dir>, then run setup in it.
@@ -56,13 +57,17 @@ async function main(argv: string[]): Promise<number> {
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
-  const [command, target] = positionals;
+  // The published package ships the template next to dist/. A repository checkout does not.
+  const bundledTemplate = fileURLToPath(new URL('../template', import.meta.url));
+  const published = existsSync(bundledTemplate);
+  const { command, target } = resolveCommand(positionals, published);
   if (values.help || !command) {
     console.log(USAGE);
     return values.help ? 0 : 1;
   }
 
-  const root = fileURLToPath(new URL('../../..', import.meta.url));
+  // Published: act on the repository the person is standing in. In a checkout: on that checkout.
+  const root = published ? process.cwd() : fileURLToPath(new URL('../../..', import.meta.url));
   const templateVersion = (
     JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
       version: string;
@@ -94,7 +99,7 @@ async function main(argv: string[]): Promise<number> {
         { ...dependencies, forRoot },
         {
           dir,
-          from: values.template ?? root,
+          from: values.template ?? (published ? bundledTemplate : root),
           ref: values.ref,
           scope: values.scope,
           yes: !interactive,

@@ -12,7 +12,7 @@ export interface InitDependencies {
 export interface InitOptions {
   /** Absolute path of the new repository. Must not exist, or be empty. */
   readonly dir: string;
-  /** A git URL, or the path of a checkout of the template. */
+  /** A git URL, or the path of a checkout or plain copy of the template. */
   readonly from: string;
   /** Tag or branch to clone. Only for a git URL. */
   readonly ref?: string | undefined;
@@ -26,8 +26,17 @@ export interface InitOptions {
 const REMOTE = /^(https?:\/\/|ssh:\/\/|git@|git\+)/;
 
 const EMPTY_CHECK = 'if [ -e "$1" ] && [ -n "$(ls -A "$1")" ]; then exit 1; fi';
-// Only committed files, and no .git: the new repository starts with its own history.
-const COPY_COMMITTED = 'set -o pipefail\ngit -C "$1" archive --format=tar HEAD | tar -x -C "$2"';
+// A git checkout copies its committed files (no .git: the new repository starts with its own
+// history). Any other folder, such as the template bundled in the npm package, is copied as it is.
+const COPY_TEMPLATE = [
+  'set -o pipefail',
+  'top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)"',
+  'if [ -n "$top" ] && [ "$top" = "$(cd "$1" && pwd -P)" ]; then',
+  '  git -C "$1" archive --format=tar HEAD | tar -x -C "$2"',
+  'else',
+  '  tar -C "$1" -cf - . | tar -x -C "$2"',
+  'fi',
+].join('\n');
 
 /** Creates a new repository from the template, then runs `setup` inside it. */
 export async function init(
@@ -39,7 +48,7 @@ export async function init(
     logger.info(
       [
         'Dry run: nothing was written. It would:',
-        `  1. ${remote ? `clone ${options.from}${options.ref ? ` at ${options.ref}` : ''}` : `copy the committed files of ${options.from}`} into ${options.dir}`,
+        `  1. ${remote ? `clone ${options.from}${options.ref ? ` at ${options.ref}` : ''}` : `copy the template from ${options.from}`} into ${options.dir}`,
         '  2. run `git init` and `setup` there',
         '  3. make an initial commit',
       ].join('\n'),
@@ -65,7 +74,7 @@ export async function init(
       source = temporary;
     }
     await must(shell, 'mkdir', ['-p', options.dir]);
-    await must(shell, 'bash', ['-c', COPY_COMMITTED, 'bash', source, options.dir]);
+    await must(shell, 'bash', ['-c', COPY_TEMPLATE, 'bash', source, options.dir]);
   } catch (error) {
     logger.error((error as Error).message);
     return 1;
