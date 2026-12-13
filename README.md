@@ -207,7 +207,7 @@ To take a later template release, see [docs/upgrading.md](docs/upgrading.md): `p
 
 ## Docs
 
-- [Upgrading from a newer template release](docs/upgrading.md)
+- [Upgrading to a newer template release](docs/upgrading.md)
 - [Architecture decisions](docs/adr)
 - [How to swap a library or tool](docs/swapping): [monorepo tooling](docs/swapping/monorepo-tooling.md), [API framework](docs/swapping/api-framework.md), [UI toolkit](docs/swapping/ui-toolkit.md), [database](docs/swapping/database.md), [secrets](docs/swapping/secrets.md), [infrastructure as code](docs/swapping/infrastructure-as-code.md), [hosting](docs/swapping/hosting.md), [CI/CD](docs/swapping/ci-cd.md)
 

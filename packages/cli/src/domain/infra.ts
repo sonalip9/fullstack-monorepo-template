@@ -166,7 +166,7 @@ export function neonUrlScript(pooled: boolean): string {
 }
 
 /** Bash that prints only the host part of a stored URL, never the password. */
-export const HOST_OF_SECRET_SCRIPT = `doppler secrets get "$1" --project "$2" --config "$3" --plain | sed -E 's#.*@([^/]+)/.*#\\1#'`;
+export const HOST_OF_SECRET_SCRIPT = `doppler secrets get "$1" --project "$2" --config "$3" --plain | sed -nE 's#.*@([^/]+)/.*#\\1#p'`;
 
 /** The pooled URL must use a -pooler host and the direct one must not. Returns problems, if any. */
 export function neonHostProblems(pooledHost: string, directHost: string): string[] {

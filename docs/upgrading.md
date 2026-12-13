@@ -1,4 +1,4 @@
-# Upgrading from a newer template release
+# Upgrading to a newer template release
 
 Decisions: [ADR-0011](adr/0011-a-cli-sets-up-the-repository-and-runs-upgrade-migrations.md).
 
