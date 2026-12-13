@@ -1,0 +1,6 @@
+.release export-ignore
+.gitattributes export-ignore
+CHANGELOG.md export-ignore
+.github/workflows/release.yml export-ignore
+.github/workflows/release-tooling.yml export-ignore
+docs/publishing.md export-ignore

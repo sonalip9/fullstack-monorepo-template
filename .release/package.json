@@ -1,0 +1,26 @@
+{
+  "name": "release-tooling",
+  "private": true,
+  "type": "module",
+  "description": "Versioning and publishing for the template. Not part of the pnpm workspace and not shipped to repositories made from the template.",
+  "packageManager": "pnpm@12.14.0",
+  "scripts": {
+    "test": "node --test 'lib/*.test.ts'",
+    "typecheck": "tsc --noEmit",
+    "check-versions": "node check-versions.ts",
+    "release": "node run.ts",
+    "release:dry": "node run.ts --dry-run --local"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "7.0.0",
+    "@semantic-release/commit-analyzer": "13.0.1",
+    "@semantic-release/exec": "7.1.0",
+    "@semantic-release/git": "11.0.1",
+    "@semantic-release/github": "12.0.11",
+    "@semantic-release/npm": "13.2.0",
+    "@semantic-release/release-notes-generator": "14.1.1",
+    "@types/node": "26.6.11",
+    "semantic-release": "26.0.2",
+    "typescript": "6.0.3"
+  }
+}
