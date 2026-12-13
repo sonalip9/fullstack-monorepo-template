@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planUpgrade, type Migration } from './migration.ts';
+import { planUpgrade, UNRELEASED, type Migration } from './migration.ts';
 
 const migration = (id: string, version: string): Migration => ({
   id,
@@ -43,5 +43,17 @@ describe('planUpgrade', () => {
     expect(() => planUpgrade(dupes, { current: '0.7.0', target: '0.9.0', applied: [] })).toThrow(
       /Duplicate/,
     );
+  });
+});
+
+describe('unreleased migrations', () => {
+  it('are never planned, because their release is not known yet', () => {
+    const wip = migration('wip', UNRELEASED);
+    const plan = planUpgrade([wip, migration('a-old', '0.8.0')], {
+      current: '0.7.0',
+      target: '9.9.9',
+      applied: [],
+    });
+    expect(ids(plan)).toEqual(['a-old']);
   });
 });
