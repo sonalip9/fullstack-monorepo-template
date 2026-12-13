@@ -193,7 +193,15 @@ pnpm turbo run build --filter=@template/api
 
 ## Use it as your own
 
-Create a new repository from the template with its own history and package scope. From a checkout of this repository:
+With npm, no clone needed:
+
+```bash
+npm create @sonalip9/fullstack-monorepo my-app
+```
+
+Each version of that package contains exactly the template of the same version ([ADR-0013](docs/adr/0013-semantic-release-publishes-one-lockstep-version.md)).
+
+Or from a checkout of this repository:
 
 ```bash
 node packages/cli/src/main.ts init ../my-app --scope @acme
