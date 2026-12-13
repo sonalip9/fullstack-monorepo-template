@@ -1,0 +1,14 @@
+{
+  "extends": "../packages/cli/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "rewriteRelativeImportExtensions": true,
+    "declaration": false,
+    "sourceMap": false,
+    "rootDir": "../packages/cli/src",
+    "outDir": "./package/dist"
+  },
+  "include": ["../packages/cli/src"],
+  "exclude": ["../packages/cli/src/**/*.test.ts", "../packages/cli/src/testing"]
+}
