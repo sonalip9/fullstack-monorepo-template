@@ -29,7 +29,10 @@ After the first publish you can move to npm trusted publishing: on npmjs.com ope
 
 ## Check it without publishing
 
+The release tooling needs Node 26.13 or newer (semantic-release 26), which is why the release workflows do not use `.node-version`.
+
 ```bash
+pnpm install                          # the repository, for the cli's compiler and the shared tsconfig
 pnpm --dir .release install
 pnpm --dir .release test              # unit tests
 pnpm --dir .release typecheck
