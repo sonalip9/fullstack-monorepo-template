@@ -13,13 +13,13 @@
   "dependencies": {
     "@template/types": "workspace:*",
     "@template/ui": "workspace:*",
-    "next": "16.5.0",
+    "next": "16.5.1",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native-web": "catalog:"
   },
   "devDependencies": {
-    "@next/eslint-plugin-next": "16.5.0",
+    "@next/eslint-plugin-next": "16.5.1",
     "@template/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
