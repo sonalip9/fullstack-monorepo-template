@@ -5,6 +5,8 @@ import type { Options } from 'semantic-release';
 const plugin = (name: string) => fileURLToPath(import.meta.resolve(name));
 
 const WORKSPACE_MANIFESTS = ['package.json', 'apps/*/package.json', 'packages/*/package.json'];
+// Migrations whose release was 'unreleased' get the version of this release.
+const MIGRATIONS = 'packages/cli/src/migrations/*.ts';
 
 // semantic-release runs every `prepare` (changelog, bump, version, commit) before any `publish`
 // (template snapshot, npm, GitHub), so the snapshot is taken from the release commit.
@@ -26,7 +28,7 @@ const config: Options = {
     [
       plugin('@semantic-release/git'),
       {
-        assets: ['CHANGELOG.md', ...WORKSPACE_MANIFESTS],
+        assets: ['CHANGELOG.md', ...WORKSPACE_MANIFESTS, MIGRATIONS],
         message: 'chore(release): ${nextRelease.version}',
       },
     ],

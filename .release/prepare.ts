@@ -1,7 +1,8 @@
 // Run by semantic-release (@semantic-release/exec prepareCmd): moves every package to the new version.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setVersion } from './lib/lockstep.ts';
+import { stampMigrations } from './lib/migrations.ts';
 import { assertLockstep, ROOT } from './lib/root.ts';
 import { manifestPaths } from './lib/workspace.ts';
 
@@ -12,4 +13,15 @@ for (const path of manifestPaths(ROOT)) {
   const file = join(ROOT, path);
   writeFileSync(file, setVersion(readFileSync(file, 'utf8'), version));
 }
+// Migrations written as 'unreleased' belong to this release.
+const migrationsDir = join(ROOT, 'packages/cli/src/migrations');
+for (const name of readdirSync(migrationsDir).filter(
+  (n) => n.endsWith('.ts') && !n.endsWith('.test.ts'),
+)) {
+  const file = join(migrationsDir, name);
+  const source = readFileSync(file, 'utf8');
+  const stamped = stampMigrations(source, version);
+  if (stamped !== source) writeFileSync(file, stamped);
+}
+
 console.log(`Set ${manifestPaths(ROOT).length} packages to ${assertLockstep()}.`);
