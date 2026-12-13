@@ -19,11 +19,7 @@ export interface ShellOptions {
 
 export interface Shell {
   /** `capture` keeps output for the caller. Otherwise it streams to the terminal. */
-  run(
-    command: string,
-    args: readonly string[],
-    options?: { capture?: boolean },
-  ): Promise<ShellResult>;
+  run(command: string, args: readonly string[], options?: ShellOptions): Promise<ShellResult>;
 }
 
 export interface Prompter {
