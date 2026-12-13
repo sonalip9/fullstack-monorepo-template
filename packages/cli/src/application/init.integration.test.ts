@@ -52,12 +52,18 @@ describe('init copying', () => {
     await writeFile(join(source, 'a.txt'), 'a');
     await writeFile(join(source, '.hidden'), 'h');
     await writeFile(join(source, 'sub/b.txt'), 'b');
+    // npm leaves .gitignore out of a tarball, so the bundled template ships it as _gitignore.
+    await writeFile(join(source, '_gitignore'), 'node_modules\n');
+    await writeFile(join(source, 'sub/_gitignore'), 'dist\n');
     const dir = join(base, 'out');
 
     expect(await run(source, dir)).toBe(0);
 
     expect(readFileSync(join(dir, '.hidden'), 'utf8')).toBe('h');
     expect(readFileSync(join(dir, 'sub/b.txt'), 'utf8')).toBe('b');
+    expect(readFileSync(join(dir, '.gitignore'), 'utf8')).toBe('node_modules\n');
+    expect(readFileSync(join(dir, 'sub/.gitignore'), 'utf8')).toBe('dist\n');
+    expect(existsSync(join(dir, '_gitignore'))).toBe(false);
     expect(execFileSync('git', ['-C', dir, 'log', '--format=%s'], { encoding: 'utf8' })).toContain(
       'chore: initial commit from template v1.2.3',
     );

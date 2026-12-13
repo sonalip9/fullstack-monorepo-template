@@ -35,6 +35,8 @@ const COPY_TEMPLATE = [
   '  git -C "$1" archive --format=tar HEAD | tar -x -C "$2"',
   'else',
   '  tar -C "$1" -cf - . | tar -x -C "$2"',
+  // npm drops .gitignore from tarballs, so the bundled template ships it as _gitignore.
+  '  find "$2" -name _gitignore -execdir mv _gitignore .gitignore \\;',
   'fi',
 ].join('\n');
 
