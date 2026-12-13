@@ -1,0 +1,43 @@
+name: Release tooling
+
+# Checks the release tooling before it can break a release: types, tests, one version across the
+# packages, and a dry run of building and packing the npm package. Publishes nothing.
+on:
+  pull_request:
+    paths:
+      - '.release/**'
+      - '.gitattributes'
+      - 'packages/cli/**'
+      - 'pnpm-workspace.yaml'
+      - '**/package.json'
+      - '.github/workflows/release*.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tooling-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir .release install --frozen-lockfile
+      - run: pnpm --dir .release typecheck
+      - run: pnpm --dir .release test
+      - run: pnpm --dir .release check-versions
+      - name: Build and pack the package without publishing
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node .release/build-package.ts
+          node .release/bundle-template.ts
+          npm pack ./.release/package --dry-run

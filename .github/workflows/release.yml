@@ -1,0 +1,72 @@
+name: Release
+
+# Runs after CI passes on a push to main. semantic-release reads the Conventional Commits since
+# the last tag, and if one calls for a release it: bumps every package to the new version,
+# updates CHANGELOG.md, commits "chore(release): x.y.z" straight to main, tags vx.y.z, publishes
+# @sonalip9/create-fullstack-monorepo to npm and creates the GitHub release. See docs/publishing.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the release commit and tag, create the GitHub release
+      id-token: write # npm provenance
+      actions: write # run CI on the tag
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      # CI passed for one commit. If main has moved on, that run's own release job will handle it.
+      - id: head
+        env:
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$CI_SHA" ]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.head.outputs.current == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.head.outputs.current == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - if: steps.head.outputs.current == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --dir .release install --frozen-lockfile
+          pnpm --dir .release typecheck
+          pnpm --dir .release test
+          pnpm --dir .release check-versions
+          node .release/build-package.ts
+      - if: steps.head.outputs.current == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: 'true'
+        run: node .release/run.ts
+      # A push made with GITHUB_TOKEN does not start CI, and release-production.yml needs a green
+      # `check` run on the commit it deploys. A dispatched run is allowed, and it is the tag's.
+      - if: steps.head.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(git tag --points-at HEAD | head -n 1)
+          if [ -n "$tag" ]; then gh workflow run ci.yml --ref "$tag"; fi
