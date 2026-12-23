@@ -1,6 +1,8 @@
 import type { Migration } from '../domain/migration.ts';
 
-const PATH = 'apps/web/turbo.json';
+const PATH = 'apps/web/turbo.jsonc';
+/** Turborepo refuses a folder that has both names. */
+const PLAIN = 'apps/web/turbo.json';
 
 const CONTENT = `{
   "$schema": "https://turborepo.dev/schema.json",
@@ -20,9 +22,9 @@ export const orderWebTypecheck: Migration = {
   version: 'unreleased',
   description: 'Run the web typecheck after the web build',
   async run({ workspace }) {
-    // A turbo.json you already have is yours to edit.
-    if (!(await workspace.exists('apps/web/package.json')) || (await workspace.exists(PATH)))
-      return;
+    if (!(await workspace.exists('apps/web/package.json'))) return;
+    // A configuration you already have is yours to edit.
+    if ((await workspace.exists(PATH)) || (await workspace.exists(PLAIN))) return;
     await workspace.write(PATH, CONTENT);
   },
 };
