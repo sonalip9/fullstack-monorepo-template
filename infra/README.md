@@ -33,16 +33,16 @@ Create the Doppler project and add the values (each command asks for the value, 
 
 ```bash
 doppler projects create template-infra --description "Terraform credentials"
-doppler secrets set CLOUDFLARE_API_TOKEN --project template-infra --config dev
-doppler secrets set TF_VAR_CLOUDFLARE_ACCOUNT_ID --project template-infra --config dev
-doppler secrets set AWS_ACCESS_KEY_ID --project template-infra --config dev
-doppler secrets set AWS_SECRET_ACCESS_KEY --project template-infra --config dev
-doppler secrets set NEON_API_KEY --project template-infra --config dev
+doppler secrets set --silent CLOUDFLARE_API_TOKEN --project template-infra --config dev
+doppler secrets set --silent TF_VAR_CLOUDFLARE_ACCOUNT_ID --project template-infra --config dev
+doppler secrets set --silent AWS_ACCESS_KEY_ID --project template-infra --config dev
+doppler secrets set --silent AWS_SECRET_ACCESS_KEY --project template-infra --config dev
+doppler secrets set --silent NEON_API_KEY --project template-infra --config dev
 # Neon organization account only: the ID from `doppler run -- neonctl orgs list`
-doppler secrets set TF_VAR_NEON_ORG_ID --project template-infra --config dev
+doppler secrets set --silent TF_VAR_NEON_ORG_ID --project template-infra --config dev
 ```
 
-Each command prompts for the value: paste it, press Enter twice, type a `.` on its own line and press Enter. On macOS you can pipe the copied value instead, for example `pbpaste | doppler secrets set CLOUDFLARE_API_TOKEN --project template-infra --config dev`. Check the result with `doppler run -- sh -c 'printenv CLOUDFLARE_API_TOKEN | wc -c'` from `infra/`, which must print more than 1.
+`--silent` stops Doppler printing the saved value back. Each command prompts for the value: paste it, press Enter twice, type a `.` on its own line and press Enter. On macOS you can pipe the copied value instead, for example `pbpaste | doppler secrets set --silent CLOUDFLARE_API_TOKEN --project template-infra --config dev`. Check the result with `doppler run -- sh -c 'printenv CLOUDFLARE_API_TOKEN | wc -c'` from `infra/`, which must print more than 1.
 
 The two Cloudflare tokens can only be created in the dashboard, because creating a token needs a token. The account ID is not a secret: in the Cloudflare dashboard open Workers & Pages and copy **Account ID** under Account Details ([Cloudflare: find your account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/)).
 
@@ -85,8 +85,8 @@ doppler run -- terraform apply
 
 ```bash
 ID=$(doppler run -- terraform output -raw neon_project_id)
-doppler run -- neonctl connection-string --project-id "$ID" --pooled | tr -d '\n' | doppler secrets set DATABASE_URL --project template --config stg
-doppler run -- neonctl connection-string --project-id "$ID" | tr -d '\n' | doppler secrets set DIRECT_URL --project template --config stg
+doppler run -- neonctl connection-string --project-id "$ID" --pooled | tr -d '\n' | doppler secrets set --silent DATABASE_URL --project template --config stg
+doppler run -- neonctl connection-string --project-id "$ID" | tr -d '\n' | doppler secrets set --silent DIRECT_URL --project template --config stg
 ```
 
 Check the hosts without printing a password: the first must contain `-pooler`, the second must not.

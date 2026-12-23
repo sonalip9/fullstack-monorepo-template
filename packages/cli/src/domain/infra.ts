@@ -157,7 +157,8 @@ export const isRenderServiceId = (value: string): boolean => /^srv-[a-z0-9]+$/.t
 
 /**
  * A bash script that pipes a Neon connection string straight into Doppler, so
- * the value never reaches this process or the terminal. Arguments:
+ * the value never reaches this process or the terminal (`--silent` stops doppler
+ * printing what it saved). Arguments:
  * $1 neonctl command, $2 Neon project id, $3 secret name, $4 Doppler project, $5 Doppler config.
  */
 export function neonUrlScript(pooled: boolean): string {
@@ -165,7 +166,7 @@ export function neonUrlScript(pooled: boolean): string {
     'set -o pipefail',
     // $1 is intentionally unquoted: it may be "pnpm dlx neonctl".
     `doppler run -- $1 connection-string --project-id "$2"${pooled ? ' --pooled' : ''}` +
-      ` | tr -d '\\n' | doppler secrets set "$3" --project "$4" --config "$5"`,
+      ` | tr -d '\\n' | doppler secrets set "$3" --silent --project "$4" --config "$5"`,
   ].join('\n');
 }
 
