@@ -6,8 +6,32 @@ A repository made from the template keeps `.template.json` at its root: the temp
 
 ## Apply a release
 
-1. Bring the template's changes into your repository (add the template as a remote, then merge or cherry-pick a release tag). `packages/cli` comes along, and its `version` is the version you are moving to.
-2. Preview, then apply:
+Your repository shares no history with the template, so `git merge` refuses to merge a release. Apply the difference between two releases as a patch instead.
+
+1. Commit your work, so the patch applies to a clean tree.
+2. Fetch the template's tags. They go under `refs/template-tags/`, away from your own tags:
+
+   ```bash
+   git remote add template https://github.com/sonalip9/fullstack-monorepo-template.git
+   git fetch --no-tags template '+refs/tags/*:refs/template-tags/*'
+   ```
+
+3. Apply the changes. Replace `v0.8.0` with the version in `.template.json` (or the one you created the repository from) and `v0.8.4` with the release you want. The excluded files are the template's own release tooling and its lockfile:
+
+   ```bash
+   git diff --binary refs/template-tags/v0.8.0 refs/template-tags/v0.8.4 -- . \
+     ':(exclude)pnpm-lock.yaml' \
+     ':(exclude).release' \
+     ':(exclude).gitattributes' \
+     ':(exclude)CHANGELOG.md' \
+     ':(exclude)docs/publishing.md' \
+     ':(exclude).github/workflows/release.yml' \
+     ':(exclude).github/workflows/release-tooling.yml' \
+     | git apply --3way
+   ```
+
+4. Resolve any conflicts. If you renamed the package scope, expect some in the `package.json` files: keep your names and take the template's other changes.
+5. Run `pnpm install`, then preview and apply the migrations:
 
    ```bash
    pnpm template status              # recorded version, template version, pending migrations
@@ -15,9 +39,7 @@ A repository made from the template keeps `.template.json` at its root: the temp
    pnpm template upgrade
    ```
 
-3. Run `pnpm install` and `pnpm check`, then commit.
-
-Merging a release tag also brings the template's own release tooling (`.release/`, the release workflows and so on). The workflows do not run outside the template repository. The `remove-template-release-tooling` migration deletes the files once; after a later merge, resolve any "deleted by us" conflict with `git rm`, or run `pnpm template setup` again to delete them.
+6. Run `pnpm install` and `pnpm check`, then commit.
 
 If a migration fails, the ones before it stay recorded. Fix the cause and run `pnpm template upgrade` again. It resumes at the failed migration.
 
