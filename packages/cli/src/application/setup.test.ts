@@ -139,9 +139,9 @@ describe('setup', () => {
       ...repo(),
       ...templateOnlyRepo(),
     });
-    shell.results.set('git remote -v', {
+    shell.results.set('git config --get remote.origin.url', {
       code: 0,
-      stdout: 'origin\tgit@github.com:sonalip9/fullstack-monorepo-template.git (fetch)\n',
+      stdout: 'git@github.com:sonalip9/fullstack-monorepo-template.git\n',
     });
 
     expect(await setup(dependencies, options())).toBe(0);

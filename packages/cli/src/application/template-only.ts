@@ -8,8 +8,8 @@ import type { Shell, Workspace } from '../ports.ts';
 
 const TEMPLATE = 'sonalip9/fullstack-monorepo-template';
 
-/** `git@host:owner/name` or `https://host/owner/name`, whatever the SSH host alias is. */
-const TEMPLATE_REMOTE = new RegExp(`[:/]${TEMPLATE}(\\.git)?/?$`, 'i');
+/** The template's name under any owner, because a contributor's fork keeps it. */
+const TEMPLATE_ORIGIN = /[:/]fullstack-monorepo-template(\.git)?\/?$/i;
 
 const FILES: Readonly<Record<string, (text: string) => boolean>> = {
   '.github/workflows/release.yml': (text) => text.includes('.release/run.ts'),
@@ -31,14 +31,16 @@ const ATTRIBUTES = [
   'docs/publishing.md',
 ].map((path) => `${path} export-ignore`);
 
-/** True in the template repository itself, or in a fork that tracks it as `upstream`. */
+/**
+ * True when `origin` is the template repository or a fork of it. Other remotes do not count:
+ * a repository made from the template adds it as a remote to take updates.
+ */
 export async function isTemplateRepository(shell: Shell): Promise<boolean> {
-  // One listing: asking for a missing remote by name prints an error.
-  const { stdout } = await shell.run('git', ['remote', '-v'], { capture: true });
-  return stdout.split('\n').some((line) => {
-    const [name = '', url = ''] = line.split(/\s+/);
-    return ['origin', 'upstream'].includes(name) && TEMPLATE_REMOTE.test(url);
+  // Prints nothing without an origin, where `git remote get-url` would print an error.
+  const { stdout } = await shell.run('git', ['config', '--get', 'remote.origin.url'], {
+    capture: true,
   });
+  return TEMPLATE_ORIGIN.test(stdout.trim());
 }
 
 /** The template-only files that are still there, sorted. */

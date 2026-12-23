@@ -65,28 +65,32 @@ describe('removeTemplateOnlyFiles', () => {
 describe('isTemplateRepository', () => {
   const withRemote = (name: string, url: string) => {
     const shell = new RecordingShell();
-    shell.results.set('git remote -v', {
-      code: 0,
-      stdout: `${name}\t${url} (fetch)\n${name}\t${url} (push)\n`,
-    });
+    shell.patterns.push([/^git config/, { code: 1, stdout: '' }]);
+    shell.results.set(`git config --get remote.${name}.url`, { code: 0, stdout: `${url}\n` });
     return shell;
   };
 
   it.each([
-    ['origin', 'git@github.com:sonalip9/fullstack-monorepo-template.git'],
-    ['origin', 'https://github.com/sonalip9/fullstack-monorepo-template'],
-    ['origin', 'git@github-personal:sonalip9/fullstack-monorepo-template.git'],
-    ['upstream', 'https://github.com/SonaliP9/fullstack-monorepo-template.git'],
-  ])('is true when %s is %s', async (name, url) => {
-    expect(await isTemplateRepository(withRemote(name, url))).toBe(true);
+    'git@github.com:sonalip9/fullstack-monorepo-template.git',
+    'https://github.com/sonalip9/fullstack-monorepo-template',
+    'git@github-personal:sonalip9/fullstack-monorepo-template.git',
+    // A contributor's fork keeps the name.
+    'git@github.com:acme/fullstack-monorepo-template.git',
+  ])('is true when origin is %s', async (url) => {
+    expect(await isTemplateRepository(withRemote('origin', url))).toBe(true);
   });
 
   it.each([
     'git@github.com:acme/app.git',
-    'git@github.com:acme/fullstack-monorepo-template.git',
-    'https://github.com/notsonalip9/fullstack-monorepo-template.git',
-  ])('is false for %s', async (url) => {
+    'https://github.com/acme/my-fullstack-monorepo-template.git',
+    'https://github.com/acme/fullstack-monorepo-template-app.git',
+  ])('is false when origin is %s', async (url) => {
     expect(await isTemplateRepository(withRemote('origin', url))).toBe(false);
+  });
+
+  it('ignores the other remotes, so pulling updates from the template changes nothing', async () => {
+    const url = 'https://github.com/sonalip9/fullstack-monorepo-template.git';
+    expect(await isTemplateRepository(withRemote('upstream', url))).toBe(false);
   });
 
   it('is false without a remote', async () => {

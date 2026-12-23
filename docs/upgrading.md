@@ -47,4 +47,5 @@ Rules:
 - **Files only through `workspace`.** That is what makes `--dry-run` safe, and what lets tests run against an in-memory workspace.
 - **Test it** with `MemoryWorkspace` from `src/testing/fakes.ts`: a repository before the change, one after, and a second run.
 - **Leave the version to the release job.** Write `version: 'unreleased'` exactly like that. When the release is made, the job replaces it with the new version and every package moves to it ([ADR-0013](adr/0013-semantic-release-publishes-one-lockstep-version.md)). Until then the migration is never run. Use a `feat` or `fix` commit so a release happens.
+- **Do not assert `'unreleased'` in the migration's test.** The release job rewrites the migration but not its test, so the test would fail from the release commit on.
 - Use `scope` for package names: the repository's scope is not `@template/` after `setup --scope`.
