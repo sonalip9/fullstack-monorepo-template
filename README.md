@@ -214,7 +214,7 @@ Prefer GitHub's **Use this template** button? Clone your new repository and run 
 The two ways differ in one thing: the template's own release tooling (`.release/`, the two release workflows, `docs/publishing.md`, `CHANGELOG.md` and the `.gitattributes` lines that mark them).
 
 - **`npm create` and `init`** never copy it: `.gitattributes` marks it `export-ignore`.
-- **Use this template** copies it, because GitHub ignores `export-ignore`. The release workflows do not run in your repository (their jobs check the repository name), and `setup` removes the files. It keeps a file of the same name that you wrote, and keeps everything in the template repository and in a fork with it as `upstream`.
+- **Use this template** copies it, because GitHub ignores `export-ignore`. The release workflows do not run in your repository (their jobs check the repository name), and `setup` removes the files. It keeps a file of the same name that you wrote, and removes nothing when `origin` is a repository named `fullstack-monorepo-template`, which covers the template itself and forks of it.
 
 To take a later template release, see [docs/upgrading.md](docs/upgrading.md): `pnpm template upgrade` applies the migrations between your version and the release.
 
