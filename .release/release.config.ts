@@ -9,7 +9,9 @@ const WORKSPACE_MANIFESTS = ['package.json', 'apps/*/package.json', 'packages/*/
 const MIGRATIONS = 'packages/cli/src/migrations/*.ts';
 
 // semantic-release runs every `prepare` (changelog, bump, version, commit) before any `publish`
-// (template snapshot, npm, GitHub), so the snapshot is taken from the release commit.
+// (template snapshot, npm, GitHub), so the snapshot is taken from the release commit. Prepare
+// steps run in plugin order, and `git` pushes: the exec step, which tests the bumped tree, must
+// stay ahead of it.
 const config: Options = {
   branches: ['main'],
   tagFormat: 'v${version}',

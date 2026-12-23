@@ -1,9 +1,12 @@
-// Run by semantic-release (@semantic-release/exec prepareCmd): moves every package to the new version.
+// Run by semantic-release (@semantic-release/exec prepareCmd): moves every package to the new
+// version, then runs the checks on the result. A failure stops the release before anything is pushed.
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setVersion } from './lib/lockstep.ts';
 import { stampMigrations } from './lib/migrations.ts';
 import { assertLockstep, ROOT } from './lib/root.ts';
+import { verifyTree } from './lib/verify.ts';
 import { manifestPaths } from './lib/workspace.ts';
 
 const version = process.argv[2];
@@ -25,3 +28,8 @@ for (const name of readdirSync(migrationsDir).filter(
 }
 
 console.log(`Set ${manifestPaths(ROOT).length} packages to ${assertLockstep()}.`);
+
+verifyTree(
+  (command, args, env) => void execFileSync(command, args, { cwd: ROOT, env, stdio: 'inherit' }),
+  process.env,
+);
