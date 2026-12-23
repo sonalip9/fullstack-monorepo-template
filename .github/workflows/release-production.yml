@@ -53,6 +53,19 @@ jobs:
           unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/render-cli"
           sudo install "$RUNNER_TEMP/render-cli/cli_v${RENDER_CLI_VERSION}" /usr/local/bin/render
           render --version
+      - name: Check the Render API key
+        env:
+          CI: true
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          if [ -z "$RENDER_API_KEY" ]; then
+            echo "::error::The RENDER_API_KEY secret of the production environment is empty. Set it with: gh secret set RENDER_API_KEY --env production"
+            exit 1
+          fi
+          if ! render whoami -o text >/dev/null; then
+            echo "::error::Render did not accept the RENDER_API_KEY secret. Create a new key and set it again."
+            exit 1
+          fi
       - name: Deploy and wait until live
         env:
           CI: true
