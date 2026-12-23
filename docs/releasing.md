@@ -12,7 +12,7 @@ Staging uses Render's own `autoDeployTrigger: checksPass` in `render.yaml`. Prod
 ## One-time setup
 
 1. Create the services from `render.yaml` (see [infra/README.md](../infra/README.md), step c) and find the production service ID, which starts with `srv-`: `render services --output json`. Staging needs nothing more.
-2. **Dashboard step:** create a Render API key (Render, Account settings, API Keys). It is the `RENDER_API_KEY` secret.
+2. **Dashboard step:** create a Render API key (Render, Account settings, API Keys). It is the `RENDER_API_KEY` secret. The release workflow stops with a message if it is empty or Render does not accept it.
 3. Create the `production` GitHub environment with yourself as a required reviewer, then add the secret and the variable. `gh` prompts for the secret's value, so it stays out of your shell history:
 
 ```bash
