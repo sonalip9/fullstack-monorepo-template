@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   tooling:
+    # Only the template repository releases, so only it checks the release tooling.
+    if: github.repository == 'sonalip9/fullstack-monorepo-template'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
