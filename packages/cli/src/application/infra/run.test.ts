@@ -209,7 +209,7 @@ describe('infra for a deployed environment', () => {
       'render ea blueprints create --repo https://github.com/me/r --branch main --output json',
       {
         code: 0,
-        stdout: '{"id":"bp-1"}',
+        stdout: '{"data":{"blueprint":{"id":"bp-1"}}}',
       },
     );
     return fakes;
@@ -245,6 +245,16 @@ describe('infra for a deployed environment', () => {
       Promise.resolve(answers.shift() ?? fallback);
     expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(0);
     expect(shell.calls).toContain('render ea blueprints plan bp-2');
+  });
+
+  it('shows the output when it holds no Blueprint ID, so the person can copy it', async () => {
+    const { dependencies, shell, logger } = setup([true, true, true, true, true]);
+    shell.results.set(
+      'render ea blueprints create --repo https://github.com/me/r --branch main --output json',
+      { code: 0, stdout: '{"unexpected":"exs-shown"}' },
+    );
+    await infra(dependencies, options({ envs: ['stg'] }));
+    expect(logger.text).toContain('exs-shown');
   });
 
   it('does not approve a plan the person rejects, and does not remember the step', async () => {
