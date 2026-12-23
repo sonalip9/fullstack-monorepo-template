@@ -6,7 +6,7 @@ How the template is versioned and published as `@sonalip9/create-fullstack-monor
 
 1. CI runs. When it passes, the **Release** workflow runs.
 2. semantic-release reads the commits since the last tag. If none calls for a release, it stops.
-3. Otherwise it sets every `package.json` to the new version, stamps migrations written as `'unreleased'`, updates `CHANGELOG.md` and commits `chore(release): x.y.z` to `main`.
+3. Otherwise it sets every `package.json` to the new version, stamps migrations written as `'unreleased'` and runs `pnpm check` on the result. If that passes, it updates `CHANGELOG.md` and commits `chore(release): x.y.z` to `main`.
 4. It snapshots the template from that commit into the package, publishes to npm, tags `vx.y.z` and creates the GitHub release.
 5. The workflow runs CI on the tag, so [release-production.yml](../.github/workflows/release-production.yml) can find a green `check` run for it.
 
@@ -53,8 +53,8 @@ cd /tmp && npm exec --package=/tmp/sonalip9-create-fullstack-monorepo-<version>.
 
 ## Writing a migration
 
-Set `version: 'unreleased'`. See [upgrading.md](upgrading.md). Do not guess the next version number.
+Set `version: 'unreleased'`. See [upgrading.md](upgrading.md). Do not guess the next version number. The release replaces that string before it runs the checks, so a test must not expect `'unreleased'` or a particular number.
 
 ## If a release fails
 
-semantic-release runs all its preparation before any publishing. A failure before `publish` leaves nothing behind except possibly the release commit on `main`, and the next run continues from the last tag. If npm publishing failed after the tag was pushed, publish the same version by hand from a checkout of the tag (`node .release/build-package.ts`, `node .release/bundle-template.ts`, `npm publish ./.release/package --access public`).
+semantic-release runs all its preparation before any publishing. If `pnpm check` fails on the rewritten tree, nothing is committed, tagged, pushed or published: fix it with a pull request, and its merge releases. A later failure before `publish` leaves nothing behind except possibly the release commit on `main`, and the next run continues from the last tag. If npm publishing failed after the tag was pushed, publish the same version by hand from a checkout of the tag (`node .release/build-package.ts`, `node .release/bundle-template.ts`, `npm publish ./.release/package --access public`).
