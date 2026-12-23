@@ -35,7 +35,7 @@ const EDITS = [
 
 export const fixRenderBlueprintId: Migration = {
   id: 'fix-render-blueprint-id',
-  version: 'unreleased',
+  version: '0.8.4',
   description: 'Read the Render Blueprint ID in the infrastructure walkthrough',
   async run({ workspace }) {
     for (const { path, from, to } of EDITS) {

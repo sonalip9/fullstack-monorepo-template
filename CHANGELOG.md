@@ -1,3 +1,9 @@
+## [0.8.4](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.3...v0.8.4) (2026-12-23)
+
+### Bug Fixes
+
+- **cli:** add a migration for the Blueprint ID fix ([6ead756](https://github.com/sonalip9/fullstack-monorepo-template/commit/6ead756757360c4b8f49d8dc3c95bb0cc6be8768))
+
 ## [0.8.3](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.2...v0.8.3) (2026-12-23)
 
 ### Bug Fixes
