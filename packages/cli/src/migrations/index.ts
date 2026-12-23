@@ -1,4 +1,5 @@
 import type { Migration } from '../domain/migration.ts';
+import { fixRenderBlueprintId } from './fix-render-blueprint-id.ts';
 import { removeTemplateReleaseTooling } from './remove-template-release-tooling.ts';
 
 /**
@@ -6,4 +7,7 @@ import { removeTemplateReleaseTooling } from './remove-template-release-tooling.
  * release changes something a repository made from the template has to follow.
  * See docs/upgrading.md.
  */
-export const migrations: readonly Migration[] = [removeTemplateReleaseTooling];
+export const migrations: readonly Migration[] = [
+  removeTemplateReleaseTooling,
+  fixRenderBlueprintId,
+];
