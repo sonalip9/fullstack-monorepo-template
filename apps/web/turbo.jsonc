@@ -4,7 +4,7 @@
   "tasks": {
     // next build and next typegen both write .next/types, so they must not run together.
     "typecheck": {
-      "dependsOn": ["^build", "db:generate", "build"]
-    }
-  }
+      "dependsOn": ["^build", "db:generate", "build"],
+    },
+  },
 }
