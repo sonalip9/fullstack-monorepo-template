@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    // next build and next typegen both write .next/types, so they must not run together.
+    "typecheck": {
+      "dependsOn": ["^build", "db:generate", "build"]
+    }
+  }
+}

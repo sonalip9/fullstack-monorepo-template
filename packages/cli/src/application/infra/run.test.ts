@@ -280,3 +280,114 @@ describe('infra for a deployed environment', () => {
     expect(state(workspace.files).infraDone).not.toContain('render-blueprint');
   });
 });
+
+describe('infra after a failed bootstrap', () => {
+  it('applies again, although a state file was left behind', async () => {
+    const { dependencies, shell } = fakeDependencies(
+      repo({ 'infra/bootstrap/terraform.tfstate': '{}' }),
+    );
+    shell.patterns.push([/^doppler secrets --only-names/, { code: 0, stdout: '' }]);
+
+    await infra(dependencies, options());
+
+    expect(shell.calls).toContain('doppler run -- terraform apply @infra/bootstrap');
+  });
+});
+
+describe('the production release step', () => {
+  const services = JSON.stringify(
+    ['stg', 'prd'].map((env) => ({
+      service: { id: `srv-${env}1`, name: `app-${env}-api`, repo: 'https://github.com/me/r' },
+    })),
+  );
+
+  const release = (answers: string[] = [], listed = services) => {
+    const fakes = fakeDependencies(
+      repo({
+        'infra/bootstrap/terraform.tfstate': '{}',
+        'infra/envs/backend.hcl': 'x',
+        'infra/envs/prd/.terraform': '',
+        '.template.json': JSON.stringify({
+          version: '0.8.4',
+          scope: '@acme',
+          applied: [],
+          infraDone: [
+            'doppler-setup',
+            'tf-apply:prd',
+            'render-login',
+            'render-blueprint',
+            'doppler-render-sync',
+          ],
+        }),
+      }),
+      answers,
+    );
+    fakes.shell.patterns.push([
+      /^doppler secrets --only-names/,
+      {
+        code: 0,
+        stdout:
+          'CLOUDFLARE_API_TOKEN TF_VAR_CLOUDFLARE_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY NEON_API_KEY TF_VAR_NEON_ORG_ID DATABASE_URL DIRECT_URL CORS_ORIGIN',
+      },
+    ]);
+    fakes.shell.results.set('git remote get-url origin', {
+      code: 0,
+      stdout: 'git@github.com:me/r.git\n',
+    });
+    fakes.shell.results.set('render services --output json', { code: 0, stdout: listed });
+    return fakes;
+  };
+
+  const stored = (calls: string[]) =>
+    calls.find((call) => call.startsWith('gh variable set RENDER_SERVICE_ID'));
+
+  it('offers the production service as the answer', async () => {
+    const { dependencies, shell, logger } = release();
+    expect(await infra(dependencies, options({ envs: ['prd'] }))).toBe(0);
+    expect(stored(shell.calls)).toContain('--body srv-prd1');
+    expect(logger.text).toContain('srv-prd1  app-prd-api');
+  });
+
+  it('refuses an ID that no service of this repository has', async () => {
+    const { dependencies, shell, logger } = release(['srv-prd']);
+    expect(await infra(dependencies, options({ envs: ['prd'] }))).toBe(1);
+    expect(logger.text).toContain('"srv-prd" is not one of the services');
+    expect(stored(shell.calls)).toBeUndefined();
+  });
+
+  it('says to check the workspace when the repository has no service', async () => {
+    const { dependencies, logger } = release([], '[]');
+    expect(await infra(dependencies, options({ envs: ['prd'] }))).toBe(1);
+    expect(logger.text).toContain('render workspace set');
+  });
+});
+
+describe('the Doppler to Render step', () => {
+  it('is not recorded as done when the person only presses Enter', async () => {
+    const { dependencies, workspace, logger } = fakeDependencies(
+      repo({
+        'infra/bootstrap/terraform.tfstate': '{}',
+        'infra/envs/backend.hcl': 'x',
+        'infra/envs/stg/.terraform': '',
+        '.template.json': JSON.stringify({
+          version: '0.8.4',
+          scope: '@acme',
+          applied: [],
+          infraDone: ['doppler-setup', 'tf-apply:stg', 'render-login', 'render-blueprint'],
+        }),
+      }),
+    );
+    dependencies.shell.run = (command, args) =>
+      Promise.resolve({
+        code: 0,
+        stdout: [command, ...args].join(' ').includes('--only-names')
+          ? 'CLOUDFLARE_API_TOKEN TF_VAR_CLOUDFLARE_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY NEON_API_KEY TF_VAR_NEON_ORG_ID DATABASE_URL DIRECT_URL'
+          : '1.0.0',
+      });
+
+    expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(1);
+
+    expect(logger.text).toContain('Connect Doppler to Render');
+    expect(state(workspace.files).infraDone).not.toContain('doppler-render-sync');
+  });
+});
