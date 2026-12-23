@@ -17,6 +17,8 @@ A repository made from the template keeps `.template.json` at its root: the temp
 
 3. Run `pnpm install` and `pnpm check`, then commit.
 
+Merging a release tag also brings the template's own release tooling (`.release/`, the release workflows and so on). The workflows do not run outside the template repository. The `remove-template-release-tooling` migration deletes the files once; after a later merge, resolve any "deleted by us" conflict with `git rm`, or run `pnpm template setup` again to delete them.
+
 If a migration fails, the ones before it stay recorded. Fix the cause and run `pnpm template upgrade` again. It resumes at the failed migration.
 
 A repository without `.template.json` (made before the CLI existed) needs the version it was created from, once: `pnpm template upgrade --from 0.7.0`.

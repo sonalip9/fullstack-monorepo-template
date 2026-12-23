@@ -3,6 +3,8 @@ export interface Workspace {
   exists(path: string): Promise<boolean>;
   read(path: string): Promise<string>;
   write(path: string, content: string): Promise<void>;
+  /** Removes a file, and the folders it leaves empty. A missing file is not an error. */
+  remove(path: string): Promise<void>;
   /** Tracked text files, as repository-relative paths. Binary files are left out. */
   listTextFiles(): Promise<string[]>;
 }

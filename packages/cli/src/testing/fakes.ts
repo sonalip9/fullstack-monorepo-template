@@ -31,6 +31,11 @@ export class MemoryWorkspace implements Workspace {
     return Promise.resolve();
   }
 
+  remove(path: string): Promise<void> {
+    this.files.delete(path);
+    return Promise.resolve();
+  }
+
   listTextFiles(): Promise<string[]> {
     return Promise.resolve([...this.files.keys()].sort());
   }

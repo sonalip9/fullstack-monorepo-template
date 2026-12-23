@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fakeDependencies } from '../testing/fakes.ts';
+import { templateOnlyRepo } from '../testing/template-only-repo.ts';
 import { setup, type SetupOptions } from './setup.ts';
 
 const repo = () => ({
@@ -117,5 +118,47 @@ describe('setup', () => {
       version: '0.8.0',
       applied: ['m1'],
     });
+  });
+
+  it('removes the template-only release tooling', async () => {
+    const { dependencies, workspace, logger } = fakeDependencies({
+      ...repo(),
+      ...templateOnlyRepo(),
+    });
+
+    expect(await setup(dependencies, options())).toBe(0);
+
+    for (const path of Object.keys(templateOnlyRepo())) {
+      expect(workspace.files.has(path), path).toBe(false);
+    }
+    expect(logger.text).toContain('.github/workflows/release.yml');
+  });
+
+  it('keeps the release tooling in the template repository', async () => {
+    const { dependencies, workspace, shell } = fakeDependencies({
+      ...repo(),
+      ...templateOnlyRepo(),
+    });
+    shell.results.set('git remote -v', {
+      code: 0,
+      stdout: 'origin\tgit@github.com:sonalip9/fullstack-monorepo-template.git (fetch)\n',
+    });
+
+    expect(await setup(dependencies, options())).toBe(0);
+
+    expect(workspace.files.has('.release/package.json')).toBe(true);
+    expect(workspace.files.has('.github/workflows/release.yml')).toBe(true);
+  });
+
+  it('removes nothing in a dry run, and says what it would remove', async () => {
+    const { dependencies, workspace, logger } = fakeDependencies({
+      ...repo(),
+      ...templateOnlyRepo(),
+    });
+
+    expect(await setup(dependencies, options({ dryRun: true }))).toBe(0);
+
+    expect(workspace.files.has('.release/package.json')).toBe(true);
+    expect(logger.text).toContain('.release/package.json');
   });
 });
