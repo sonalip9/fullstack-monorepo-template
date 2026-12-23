@@ -190,7 +190,7 @@ describe('infra for a deployed environment', () => {
           version: '0.7.0',
           scope: '@acme',
           applied: [],
-          infraDone: ['doppler-setup', 'tf-apply:stg'],
+          infraDone: ['doppler-setup', 'tf-apply:stg', 'render-github-app'],
         }),
       }),
       names,
@@ -315,6 +315,7 @@ describe('the production release step', () => {
             'doppler-setup',
             'tf-apply:prd',
             'render-login',
+            'render-github-app',
             'render-blueprint',
             'doppler-render-sync',
           ],
@@ -373,7 +374,13 @@ describe('the Doppler to Render step', () => {
           version: '0.8.4',
           scope: '@acme',
           applied: [],
-          infraDone: ['doppler-setup', 'tf-apply:stg', 'render-login', 'render-blueprint'],
+          infraDone: [
+            'doppler-setup',
+            'tf-apply:stg',
+            'render-login',
+            'render-github-app',
+            'render-blueprint',
+          ],
         }),
       }),
     );
@@ -389,5 +396,51 @@ describe('the Doppler to Render step', () => {
 
     expect(logger.text).toContain('Connect Doppler to Render');
     expect(state(workspace.files).infraDone).not.toContain('doppler-render-sync');
+  });
+});
+
+describe('the Render GitHub app step', () => {
+  const start = (confirmations: boolean[]) => {
+    const fakes = fakeDependencies(
+      repo({
+        'infra/bootstrap/terraform.tfstate': '{}',
+        'infra/envs/backend.hcl': 'x',
+        'infra/envs/stg/.terraform': '',
+        '.template.json': JSON.stringify({
+          version: '0.8.4',
+          scope: '@acme',
+          applied: [],
+          infraDone: ['doppler-setup', 'tf-apply:stg', 'render-login'],
+        }),
+      }),
+      [],
+      confirmations,
+    );
+    fakes.shell.patterns.push([
+      /^doppler secrets --only-names/,
+      {
+        code: 0,
+        stdout:
+          'CLOUDFLARE_API_TOKEN TF_VAR_CLOUDFLARE_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY NEON_API_KEY TF_VAR_NEON_ORG_ID DATABASE_URL DIRECT_URL CORS_ORIGIN',
+      },
+    ]);
+    return fakes;
+  };
+
+  it('stops before the Blueprint when the person only presses Enter', async () => {
+    const { dependencies, shell, logger, workspace } = start([]);
+
+    expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(1);
+
+    expect(logger.text).toContain('github.com/apps/render/installations/new');
+    expect(shell.calls.some((call) => call.includes('blueprints'))).toBe(false);
+    expect(state(workspace.files).infraDone).not.toContain('render-github-app');
+  });
+
+  it('is remembered once confirmed', async () => {
+    // run the step, installed, then decline the Blueprint step
+    const { dependencies, workspace } = start([true, true, false]);
+    await infra(dependencies, options({ envs: ['stg'] }));
+    expect(state(workspace.files).infraDone).toContain('render-github-app');
   });
 });
