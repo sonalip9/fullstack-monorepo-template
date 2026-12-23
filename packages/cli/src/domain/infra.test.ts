@@ -117,7 +117,7 @@ describe('neonUrlScript', () => {
   it('pipes into doppler and never echoes the value', () => {
     const script = neonUrlScript(true);
     expect(script).toContain('set -o pipefail');
-    expect(script).toContain('| doppler secrets set "$3"');
+    expect(script).toContain('| doppler secrets set "$3" --silent ');
     expect(script).not.toContain('echo');
   });
 });

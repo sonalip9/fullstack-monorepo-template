@@ -70,7 +70,7 @@ describe('infra', () => {
       expect.arrayContaining([
         'doppler login',
         'doppler projects create app --description Created by pnpm template infra',
-        'doppler secrets set CLOUDFLARE_API_TOKEN --project app-infra --config dev',
+        'doppler secrets set CLOUDFLARE_API_TOKEN --silent --project app-infra --config dev',
         'pnpm secrets:setup',
         'doppler run -- terraform init @infra/bootstrap',
         'doppler run -- terraform apply @infra/bootstrap',
@@ -164,7 +164,7 @@ describe('infra', () => {
     await infra(dependencies, options());
     expect(state(workspace.files).infraDone).toContain('secret:TF_VAR_NEON_ORG_ID');
     expect(shell.calls).not.toContain(
-      'doppler secrets set TF_VAR_NEON_ORG_ID --project app-infra --config dev',
+      'doppler secrets set TF_VAR_NEON_ORG_ID --silent --project app-infra --config dev',
     );
   });
 

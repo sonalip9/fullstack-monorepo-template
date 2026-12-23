@@ -82,11 +82,17 @@ function globalSteps(ctx: InfraContext): Step[] {
       id: `secret:${secret.name}`,
       title: `Store ${secret.name} in Doppler (${infra}, dev)`,
       detail: `${secret.where}\nDoppler asks for the value itself, so it never passes through this tool.`,
-      commands: [`doppler secrets set ${secret.name} --project ${infra} --config dev`],
+      commands: [`doppler secrets set ${secret.name} --silent --project ${infra} --config dev`],
       ...(secret.optional ? { optional: true } : {}),
       isDone: async (c) => (await secretNames(c, infra, 'dev')).has(secret.name),
       run: async (c) =>
-        void (await exec(c, 'doppler', ['secrets', 'set', secret.name, ...doppler(infra, 'dev')])),
+        void (await exec(c, 'doppler', [
+          'secrets',
+          'set',
+          secret.name,
+          '--silent',
+          ...doppler(infra, 'dev'),
+        ])),
     })),
     {
       id: 'doppler-setup',
@@ -163,7 +169,9 @@ function environmentSteps(ctx: InfraContext, env: EnvironmentName): Step[] {
       title: `Store the ${env} database URLs in Doppler (${app}, ${env})`,
       detail:
         'neonctl reads each connection string from Neon and pipes it straight into Doppler. Terraform never sees it and it is never printed.',
-      commands: [`neonctl connection-string ... | doppler secrets set DATABASE_URL / DIRECT_URL`],
+      commands: [
+        `neonctl connection-string ... | doppler secrets set --silent DATABASE_URL / DIRECT_URL`,
+      ],
       isDone: async (c) => {
         const names = await secretNames(c, app, env);
         return names.has('DATABASE_URL') && names.has('DIRECT_URL');

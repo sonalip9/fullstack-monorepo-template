@@ -56,7 +56,7 @@ Secrets live in [Doppler](https://www.doppler.com) (free for 3 users). Local dev
 ```bash
 doppler login
 doppler projects create template --description "Template app"
-doppler secrets set --project template --config dev \
+doppler secrets set --silent --project template --config dev \
   "DATABASE_URL=$(neonctl connection-string --project-id $NEON_PROJECT_ID --pooled)" \
   "DIRECT_URL=$(neonctl connection-string --project-id $NEON_PROJECT_ID)"
 ```
