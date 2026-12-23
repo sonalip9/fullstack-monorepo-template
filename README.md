@@ -2,7 +2,7 @@
 
 A TypeScript monorepo you can build a fullstack app on: pnpm workspaces, Turborepo, a NestJS API, a Next.js web app, an Expo mobile app, a shared Tamagui UI package, shared config and shared types, git hooks and CI. Click **Use this template** and you start with a working `GET /health`, shown in the browser and on a phone by the same `HealthCard`.
 
-It accompanies the blog series **Build, Measure, Learn: Tech & Data** on Hashnode. Each post adds one layer and gets one git tag, so you can check out the exact state a post describes.
+It accompanies the blog series **Full-Stack Monorepo with TypeScript** on Hashnode. Each post adds one layer and gets one git tag, so you can check out the exact state a post describes.
 
 | Tag      | Adds                                                     |
 | -------- | -------------------------------------------------------- |
