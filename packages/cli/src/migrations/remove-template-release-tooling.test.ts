@@ -8,9 +8,9 @@ const run = (workspace: MemoryWorkspace) =>
   removeTemplateReleaseTooling.run({ workspace, scope: '@acme' });
 
 describe('remove-template-release-tooling', () => {
-  it('is listed and waits for the release that ships it', () => {
+  it('is listed for the release that shipped it', () => {
     expect(migrations).toContain(removeTemplateReleaseTooling);
-    expect(removeTemplateReleaseTooling.version).toBe('unreleased');
+    expect(removeTemplateReleaseTooling.version).toBe('0.8.1');
   });
 
   it('removes the copied tooling and leaves the rest', async () => {
