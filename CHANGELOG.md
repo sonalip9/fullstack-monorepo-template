@@ -1,3 +1,9 @@
+## [0.8.3](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.2...v0.8.3) (2026-12-23)
+
+### Bug Fixes
+
+- **cli:** read the Blueprint ID where the Render CLI puts it ([cac1c33](https://github.com/sonalip9/fullstack-monorepo-template/commit/cac1c33b3f2ab63522f0d592c5f71b58ea2c8fb1))
+
 ## [0.8.2](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.1...v0.8.2) (2026-12-23)
 
 ### Bug Fixes
