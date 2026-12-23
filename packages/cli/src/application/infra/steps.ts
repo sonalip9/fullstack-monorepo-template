@@ -3,7 +3,7 @@ import {
   hasRenderServices,
   HOST_OF_SECRET_SCRIPT,
   INFRA_SECRETS,
-  isRenderServiceId,
+  listRenderServices,
   neonHostProblems,
   neonUrlScript,
   parseBlueprintId,
@@ -126,7 +126,9 @@ function globalSteps(ctx: InfraContext): Step[] {
       detail:
         'Runs once, with local state. Terraform shows its plan and asks you to type "yes". Keep the local terraform.tfstate it leaves in infra/bootstrap.',
       commands: [`doppler run -- ${tf} init`, `doppler run -- ${tf} apply`],
-      isDone: (c) => c.workspace.exists(`${BOOTSTRAP}/terraform.tfstate`),
+      // Not the state file: a failed apply leaves one behind. This is written after a good one.
+      isDone: (c) => c.workspace.exists(BACKEND_FILE),
+      persist: true,
       run: async (c) => {
         await exec(c, 'doppler', ['run', '--', tf, 'init'], { cwd: BOOTSTRAP });
         await exec(c, 'doppler', ['run', '--', tf, 'apply'], { cwd: BOOTSTRAP });
@@ -285,10 +287,11 @@ function renderSteps(ctx: InfraContext, envs: readonly EnvironmentName[]): Step[
         '  1. Render: Account settings > API Keys > create a key.',
         `  2. Doppler: open the "${app}" project > Integrations > Render. Paste the key, click Connect.`,
         `  3. For each config (${deployed.join(', ')}) pick the matching Render service and click Set Up Integration.`,
+        '  4. Render: check that each service now lists DATABASE_URL under Environment.',
       ].join('\n'),
       persist: true,
       run: async (c) => {
-        if (!(await c.prompter.confirm('Have you finished connecting Doppler to Render?', true))) {
+        if (!(await c.prompter.confirm('Does each Render service now list DATABASE_URL?', false))) {
           throw new Error('Connect Doppler to Render, then run `pnpm template infra` again.');
         }
       },
@@ -326,13 +329,27 @@ function productionReleaseStep(): Step {
     run: async (c) => {
       const repo = await githubRepo(c);
       const slug = `${repo.owner}/${repo.name}`;
-      c.logger.info('Services on your Render account:');
-      await exec(c, 'render', ['services', '--output', 'json']);
+      const listed = await exec(c, 'render', ['services', '--output', 'json'], { capture: true });
+      const services = listRenderServices(listed, repo);
+      if (services.length === 0) {
+        throw new Error(
+          `No Render service for ${slug} in the current workspace. Choose the right one with \`render workspace set\`, then run this again.`,
+        );
+      }
+      c.logger.info(
+        ['Services for this repository:', ...services.map((s) => `  ${s.id}  ${s.name}`)].join(
+          '\n',
+        ),
+      );
+      const production = services.filter((s) => s.name.includes('-prd-'));
       const serviceId = (
-        await c.prompter.ask('Production service ID (starts with srv-)', '')
+        await c.prompter.ask(
+          'Production service ID (starts with srv-)',
+          (production.length === 1 && production[0]?.id) || '',
+        )
       ).trim();
-      if (!isRenderServiceId(serviceId))
-        throw new Error(`"${serviceId}" is not a Render service ID.`);
+      if (!services.some((s) => s.id === serviceId))
+        throw new Error(`"${serviceId}" is not one of the services listed above.`);
 
       const reviewer = await c.prompter.confirm(
         'Require yourself as reviewer? (needs a public repository or a paid plan)',

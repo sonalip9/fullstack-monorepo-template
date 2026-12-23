@@ -1,4 +1,5 @@
 import type { Migration } from '../domain/migration.ts';
+import { orderWebTypecheck } from './order-web-typecheck.ts';
 import { fixRenderBlueprintId } from './fix-render-blueprint-id.ts';
 import { removeTemplateReleaseTooling } from './remove-template-release-tooling.ts';
 import { silenceDopplerSecretsSet } from './silence-doppler-secrets-set.ts';
@@ -14,4 +15,5 @@ export const migrations: readonly Migration[] = [
   fixRenderBlueprintId,
   silenceDopplerSecretsSet,
   reuseRenderServices,
+  orderWebTypecheck,
 ];

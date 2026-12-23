@@ -153,8 +153,6 @@ export function parseBlueprintId(json: string): string | undefined {
   }
 }
 
-export const isRenderServiceId = (value: string): boolean => /^srv-[a-z0-9]+$/.test(value);
-
 /**
  * A bash script that pipes a Neon connection string straight into Doppler, so
  * the value never reaches this process or the terminal (`--silent` stops doppler
@@ -200,24 +198,17 @@ export function renderServiceNames(blueprint: string): string[] {
   return [...blueprint.matchAll(/^ {4}name:\s*['"]?([\w-]+)/gm)].map((match) => match[1] ?? '');
 }
 
-/**
- * Whether `render services --output json` lists every one of these services for
- * this repository. Render may add a four-character suffix to a name.
- */
-export function hasRenderServices(
-  json: string,
-  names: readonly string[],
-  repo: GithubRepo,
-): boolean {
+/** The services of this repository in `render services --output json`. */
+export function listRenderServices(json: string, repo: GithubRepo): { id: string; name: string }[] {
   let listed: unknown;
   try {
     listed = JSON.parse(json);
   } catch {
-    return false;
+    return [];
   }
-  if (!Array.isArray(listed) || names.length === 0) return false;
+  if (!Array.isArray(listed)) return [];
   const url = repoUrl(repo).toLowerCase();
-  const ours = (listed as { service?: { name?: unknown; repo?: unknown } }[])
+  return (listed as { service?: { id?: unknown; name?: unknown; repo?: unknown } }[])
     .map((entry) => entry.service)
     .filter(
       (service) =>
@@ -225,7 +216,20 @@ export function hasRenderServices(
           .toLowerCase()
           .replace(/\.git$/, '') === url,
     )
-    .map((service) => String(service?.name));
+    .map((service) => ({ id: String(service?.id), name: String(service?.name) }));
+}
+
+/**
+ * Whether every one of these services exists for this repository. Render may add a
+ * four-character suffix to a name.
+ */
+export function hasRenderServices(
+  json: string,
+  names: readonly string[],
+  repo: GithubRepo,
+): boolean {
+  if (names.length === 0) return false;
+  const ours = listRenderServices(json, repo).map((service) => service.name);
   return names.every((name) =>
     ours.some((found) => found === name || found.replace(/-[a-z0-9]{4}$/, '') === name),
   );
