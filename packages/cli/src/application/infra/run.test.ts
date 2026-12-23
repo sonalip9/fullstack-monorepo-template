@@ -232,6 +232,21 @@ describe('infra for a deployed environment', () => {
     );
   });
 
+  it('does not create a second Blueprint when the services already exist', async () => {
+    const { dependencies, shell, workspace, logger } = setup([true, true, true, true, true]);
+    workspace.files.set('render.yaml', 'services:\n  - type: web\n    name: app-stg-api\n');
+    shell.results.set('render services --output json', {
+      code: 0,
+      stdout: '[{"service":{"name":"app-stg-api-yk87","repo":"https://github.com/me/r"}}]',
+    });
+
+    expect(await infra(dependencies, options({ envs: ['stg'] }))).toBe(0);
+
+    expect(shell.calls.some((call) => call.includes('blueprints'))).toBe(false);
+    expect(logger.text).toContain('done  [');
+    expect(logger.text).toContain('Create the Render services from render.yaml');
+  });
+
   it('asks for the repository when there is no origin remote', async () => {
     const { dependencies, shell } = setup([true, true, true, true, true]);
     shell.results.set('git remote get-url origin', { code: 2, stdout: '' });

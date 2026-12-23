@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   backendHcl,
   dopplerProjects,
+  hasRenderServices,
+  renderServiceNames,
   neonHostProblems,
   neonUrlScript,
   parseBlueprintId,
@@ -139,5 +141,49 @@ describe('parseEnvironments', () => {
 
   it.each(['', 'qa', 'dev,qa'])('rejects %j', (text) => {
     expect(() => parseEnvironments(text)).toThrow(/Unknown environment/);
+  });
+});
+
+describe('renderServiceNames', () => {
+  it('reads the service names, not the variable names', () => {
+    const blueprint = [
+      'services:',
+      '  - type: web',
+      '    name: app-stg-api',
+      '    envVars:',
+      '      - key: NODE_VERSION',
+      '  - type: web',
+      "    name: 'app-prd-api'",
+    ].join('\n');
+    expect(renderServiceNames(blueprint)).toEqual(['app-stg-api', 'app-prd-api']);
+  });
+});
+
+describe('hasRenderServices', () => {
+  const repo = { owner: 'Me', name: 'App' };
+  const list = (...names: string[]) =>
+    JSON.stringify(names.map((name) => ({ service: { name, repo: 'https://github.com/me/app' } })));
+
+  it('matches names with or without the suffix Render adds', () => {
+    const listed = list('app-stg-api-yk87', 'app-prd-api');
+    expect(hasRenderServices(listed, ['app-stg-api', 'app-prd-api'], repo)).toBe(true);
+  });
+
+  it('needs every service', () => {
+    expect(hasRenderServices(list('app-stg-api'), ['app-stg-api', 'app-prd-api'], repo)).toBe(
+      false,
+    );
+  });
+
+  it('ignores services of another repository and longer names', () => {
+    const other = { owner: 'me', name: 'other' };
+    expect(hasRenderServices(list('app-stg-api'), ['app-stg-api'], other)).toBe(false);
+    expect(hasRenderServices(list('app-stg-api-worker'), ['app-stg-api'], repo)).toBe(false);
+  });
+
+  it('is false for output it cannot read, and when there is nothing to look for', () => {
+    expect(hasRenderServices('not json', ['app-stg-api'], repo)).toBe(false);
+    expect(hasRenderServices('{}', ['app-stg-api'], repo)).toBe(false);
+    expect(hasRenderServices('[]', [], repo)).toBe(false);
   });
 });

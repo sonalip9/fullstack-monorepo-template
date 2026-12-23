@@ -1,5 +1,6 @@
 import {
   hasRenderService,
+  hasRenderServices,
   HOST_OF_SECRET_SCRIPT,
   INFRA_SECRETS,
   isRenderServiceId,
@@ -8,6 +9,7 @@ import {
   parseBlueprintId,
   parseGithubRemote,
   parseTerraformOutputs,
+  renderServiceNames,
   backendHcl,
   repoUrl,
   secretNamesIn,
@@ -47,6 +49,22 @@ async function githubRepo(ctx: InfraContext): Promise<GithubRepo> {
   const [owner, name] = answer.split('/');
   if (!owner || !name) throw new Error('Need a GitHub repository like owner/name.');
   return { owner, name };
+}
+
+/** Once the services exist, another Blueprint could not be approved under the same name. */
+async function renderServicesExist(ctx: InfraContext): Promise<boolean> {
+  const remote = await ctx.shell
+    .run('git', ['remote', 'get-url', 'origin'], { capture: true })
+    .catch(() => ({ code: 1, stdout: '' }));
+  const repo = remote.code === 0 ? parseGithubRemote(remote.stdout) : undefined;
+  if (!repo || !(await ctx.workspace.exists('render.yaml'))) return false;
+  const listed = await ctx.shell.run('render', ['services', '--output', 'json'], { capture: true });
+  if (listed.code !== 0) return false;
+  return hasRenderServices(
+    listed.stdout,
+    renderServiceNames(await ctx.workspace.read('render.yaml')),
+    repo,
+  );
 }
 
 const doppler = (project: string, config: string) => ['--project', project, '--config', config];
@@ -233,6 +251,7 @@ function renderSteps(ctx: InfraContext, envs: readonly EnvironmentName[]): Step[
         'render ea blueprints approve <id> --output json',
       ],
       persist: true,
+      isDone: renderServicesExist,
       run: async (c) => {
         await exec(c, 'render', ['blueprints', 'validate', 'render.yaml']);
         const url = await c.prompter.ask('Repository URL', repoUrl(await githubRepo(c)));

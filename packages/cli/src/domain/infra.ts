@@ -194,3 +194,39 @@ export function parseEnvironments(text: string): EnvironmentName[] {
   }
   return ENVIRONMENTS.filter((env) => names.includes(env));
 }
+
+/** The `name` of each service in render.yaml. */
+export function renderServiceNames(blueprint: string): string[] {
+  return [...blueprint.matchAll(/^ {4}name:\s*['"]?([\w-]+)/gm)].map((match) => match[1] ?? '');
+}
+
+/**
+ * Whether `render services --output json` lists every one of these services for
+ * this repository. Render may add a four-character suffix to a name.
+ */
+export function hasRenderServices(
+  json: string,
+  names: readonly string[],
+  repo: GithubRepo,
+): boolean {
+  let listed: unknown;
+  try {
+    listed = JSON.parse(json);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(listed) || names.length === 0) return false;
+  const url = repoUrl(repo).toLowerCase();
+  const ours = (listed as { service?: { name?: unknown; repo?: unknown } }[])
+    .map((entry) => entry.service)
+    .filter(
+      (service) =>
+        String(service?.repo)
+          .toLowerCase()
+          .replace(/\.git$/, '') === url,
+    )
+    .map((service) => String(service?.name));
+  return names.every((name) =>
+    ours.some((found) => found === name || found.replace(/-[a-z0-9]{4}$/, '') === name),
+  );
+}
