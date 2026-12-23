@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -34,4 +34,18 @@ it('reads, writes (creating folders) and checks existence', async () => {
   expect(await workspace.exists('deep/new.txt')).toBe(true);
   expect(await workspace.read('deep/new.txt')).toBe('hi');
   expect(await readFile(join(root, 'deep/new.txt'), 'utf8')).toBe('hi');
+});
+
+it('removes a file and the folders it leaves empty, and ignores a missing one', async () => {
+  const workspace = new NodeWorkspace(root);
+  await workspace.write('x/y/z.txt', 'hi');
+  await workspace.write('sub/keep.txt', 'hi');
+
+  await workspace.remove('x/y/z.txt');
+  await workspace.remove('sub/b.txt');
+  await workspace.remove('nope.txt');
+
+  await expect(access(join(root, 'x'))).rejects.toThrow();
+  expect(await workspace.exists('sub/keep.txt')).toBe(true);
+  expect(await workspace.listTextFiles()).not.toContain('sub/b.txt');
 });

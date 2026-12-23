@@ -4,6 +4,11 @@ import type { TemplateState } from '../domain/state.ts';
 import type { Dependencies, Workspace } from '../ports.ts';
 import { OverlayWorkspace } from './overlay-workspace.ts';
 import { detectScope, loadState, saveState } from './state-store.ts';
+import {
+  findTemplateOnlyFiles,
+  isTemplateRepository,
+  removeTemplateOnlyFiles,
+} from './template-only.ts';
 
 export const ENV_EXAMPLES = ['apps/api', 'apps/web', 'apps/mobile'] as const;
 
@@ -47,6 +52,7 @@ export async function setup(
       );
       return 1;
     }
+    await removeReleaseTooling({ workspace, shell, logger });
     if (wanted !== state.scope) {
       const count = await renameScope(workspace, state.scope, wanted);
       logger.info(`Renamed ${state.scope}/ to ${wanted}/ in ${count} file(s).`);
@@ -111,6 +117,19 @@ async function preflight(
     ok = false;
   }
   return ok;
+}
+
+/** GitHub's "Use this template" button copies the template's own release tooling. */
+async function removeReleaseTooling({
+  workspace,
+  shell,
+  logger,
+}: Pick<Dependencies, 'workspace' | 'shell' | 'logger'>): Promise<void> {
+  if ((await findTemplateOnlyFiles(workspace)).length === 0) return;
+  if (await isTemplateRepository(shell)) return;
+  for (const path of await removeTemplateOnlyFiles(workspace)) {
+    logger.info(`Removed the template-only ${path}.`);
+  }
 }
 
 async function renameScope(workspace: Workspace, from: string, to: string): Promise<number> {

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { Workspace } from '../ports.ts';
@@ -28,6 +28,18 @@ export class NodeWorkspace implements Workspace {
     const file = join(this.root, path);
     await mkdir(dirname(file), { recursive: true });
     await writeFile(file, content);
+  }
+
+  async remove(path: string): Promise<void> {
+    await rm(join(this.root, path), { force: true });
+    // Git does not track folders, so drop the ones this left empty. `rmdir` fails on the others.
+    for (let dir = dirname(path); dir !== '.'; dir = dirname(dir)) {
+      const removed = await rmdir(join(this.root, dir)).then(
+        () => true,
+        () => false,
+      );
+      if (!removed) return;
+    }
   }
 
   /** Tracked files plus new ones that are not ignored, so a repository that was just `git init`ed works. */

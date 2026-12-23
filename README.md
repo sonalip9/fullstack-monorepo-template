@@ -209,7 +209,12 @@ node packages/cli/src/main.ts init ../my-app --scope @acme
 
 It copies the committed files into `../my-app`, runs `git init`, renames the scope, creates the `.env` files, runs `pnpm install`, makes the first commit and offers the [infrastructure walkthrough](#infrastructure). Add `--dry-run` to see the plan first. To start from a release without cloning it yourself, point it at the template: `--template https://github.com/<owner>/<repo>.git --ref v0.7.0` (the CLI that runs is still the one in your checkout).
 
-Prefer GitHub's **Use this template** button? Clone your new repository and run `node packages/cli/src/main.ts setup --scope @acme` inside it. Then run `pnpm check`, and commit `.template.json`.
+Prefer GitHub's **Use this template** button? Clone your new repository and run `node packages/cli/src/main.ts setup --scope @acme` inside it. Then run `pnpm check`, and commit the result, including `.template.json`.
+
+The two ways differ in one thing: the template's own release tooling (`.release/`, the two release workflows, `docs/publishing.md`, `CHANGELOG.md` and the `.gitattributes` lines that mark them).
+
+- **`npm create` and `init`** never copy it: `.gitattributes` marks it `export-ignore`.
+- **Use this template** copies it, because GitHub ignores `export-ignore`. The release workflows do not run in your repository (their jobs check the repository name), and `setup` removes the files. It keeps a file of the same name that you wrote, and keeps everything in the template repository and in a fork with it as `upstream`.
 
 To take a later template release, see [docs/upgrading.md](docs/upgrading.md): `pnpm template upgrade` applies the migrations between your version and the release.
 
