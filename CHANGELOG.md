@@ -1,3 +1,9 @@
+## [0.8.2](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.1...v0.8.2) (2026-12-23)
+
+### Bug Fixes
+
+- **cli:** keep the release tooling by origin's name ([647b256](https://github.com/sonalip9/fullstack-monorepo-template/commit/647b25652e9a0d99e3935b6f4b4157bcc183aa9b))
+
 ## [0.8.1](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.0...v0.8.1) (2026-12-23)
 
 ### Bug Fixes
