@@ -107,9 +107,19 @@ render ea blueprints plan <blueprint-id>
 render ea blueprints approve <blueprint-id> --output json
 ```
 
-Create the Blueprint once. Every `create` makes another one, and Render refuses to approve a second with the same name: if a step failed, continue with `plan` and `approve` on the ID you have. `create` prints the Blueprint ID. Render creates `template-stg-api` and `template-prd-api` from `render.yaml` on the free plan. By default it appends a random suffix to each name (for example `template-stg-api-yk87`), because it does not adopt existing resources. Their first deploy fails because the secrets are not there yet; that is expected. Render needs read access to your GitHub repository once. If `create` fails for that reason, grant it in the Render dashboard under Account settings → Git providers.
+Before `create`, [install the Render GitHub app](https://github.com/apps/render/installations/new) and include this repository under **Repository access**. Without it Render can still build a public repository, but is never told about a push, so staging silently stops deploying.
+
+Create the Blueprint once. Every `create` makes another one, and Render refuses to approve a second with the same name: if a step failed, continue with `plan` and `approve` on the ID you have. `create` prints the Blueprint ID. Render creates `template-stg-api` and `template-prd-api` from `render.yaml` on the free plan. By default it appends a random suffix to each name (for example `template-stg-api-yk87`), because it does not adopt existing resources. Their first deploy fails because the secrets are not there yet; that is expected.
 
 **d. Sync Doppler to Render** (once per service). **Dashboard step:** Doppler has no CLI or API for creating this integration. In Render, create an API key (Account settings → API Keys). In Doppler, open the `template` project, then **Integrations → Render**, paste the key and click **Connect**. For each Doppler config (`stg`, `prd`) pick the matching service and click **Set Up Integration**. Doppler writes the secrets into the service and keeps them in sync. Render keeps variables a Blueprint does not list, so a later Blueprint sync does not remove them.
+
+**Without a free sync** (the Doppler plan limits how many you get), copy the values by hand after setting `CORS_ORIGIN`, once per config. This is macOS; nothing is printed:
+
+```bash
+doppler secrets download --project template --config stg --no-file --format env-no-quotes | grep -E '^(DATABASE_URL|DIRECT_URL|CORS_ORIGIN)=' | pbcopy
+```
+
+In Render, open the service's **Environment** page, choose **Add from .env**, paste and save. Then clear the clipboard with `pbcopy < /dev/null`. Repeat after any change in Doppler.
 
 **e. Give GitHub the production service ID** (once). The ID starts with `srv-`. List the services, then add the production ID as the variable `RENDER_SERVICE_ID` in the `production` GitHub environment (see [docs/releasing.md](../docs/releasing.md)). Staging needs no ID:
 

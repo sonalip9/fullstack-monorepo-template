@@ -242,10 +242,29 @@ function renderSteps(ctx: InfraContext, envs: readonly EnvironmentName[]): Step[
       run: async (c) => void (await exec(c, 'render', ['login'])),
     },
     {
+      id: 'render-github-app',
+      title: 'Give the Render GitHub app access to this repository (browser step)',
+      detail: [
+        'Without it Render can still build a public repository, but is never told about a push, so staging silently stops deploying.',
+        '  1. Open https://github.com/apps/render/installations/new and choose the account that owns the repository.',
+        '  2. Under Repository access, include this repository, then Save or Install.',
+      ].join('\n'),
+      persist: true,
+      run: async (c) => {
+        if (
+          !(await c.prompter.confirm('Does the Render app have access to this repository?', false))
+        ) {
+          throw new Error(
+            'Install it at https://github.com/apps/render/installations/new, then run `pnpm template infra` again.',
+          );
+        }
+      },
+    },
+    {
       id: 'render-blueprint',
       title: 'Create the Render services from render.yaml',
       detail:
-        'Creates the stg and prd services on the free plan. Their first deploy fails until the secrets sync in; that is expected. Render needs read access to your GitHub repository once (Render dashboard > Account settings > Git providers).',
+        'Creates the stg and prd services on the free plan. Their first deploy fails until the secrets sync in; that is expected. ',
       commands: [
         'render blueprints validate render.yaml',
         'render ea blueprints create --repo <url> --branch main --output json',
@@ -288,6 +307,13 @@ function renderSteps(ctx: InfraContext, envs: readonly EnvironmentName[]): Step[
         `  2. Doppler: open the "${app}" project > Integrations > Render. Paste the key, click Connect.`,
         `  3. For each config (${deployed.join(', ')}) pick the matching Render service and click Set Up Integration.`,
         '  4. Render: check that each service now lists DATABASE_URL under Environment.',
+        'No free sync left? Copy the values by hand, once per config (macOS):',
+        ...deployed.map(
+          (env) =>
+            `  doppler secrets download --project ${app} --config ${env} --no-file --format env-no-quotes | grep -E '^(DATABASE_URL|DIRECT_URL|CORS_ORIGIN)=' | pbcopy`,
+        ),
+        '  Paste with "Add from .env" on the service\'s Environment page, then clear the clipboard: pbcopy < /dev/null',
+        '  Run this after the CORS_ORIGIN steps below if a config has no value yet, and again after any change in Doppler.',
       ].join('\n'),
       persist: true,
       run: async (c) => {
