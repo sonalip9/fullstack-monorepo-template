@@ -90,10 +90,21 @@ describe('parseGithubRemote', () => {
 });
 
 describe('parseBlueprintId', () => {
-  it('reads the id', () => expect(parseBlueprintId('{"id":"bp-1"}')).toBe('bp-1'));
+  // The shape `render ea blueprints create --output json` printed in Render CLI 2.41.1, trimmed.
+  const created = JSON.stringify({
+    data: {
+      blueprint: { id: 'exs-abc', status: 'created' },
+      sync: { id: 'exe-def', state: 'pending' },
+    },
+  });
+
+  it('reads the id of the blueprint, not of its sync', () =>
+    expect(parseBlueprintId(created)).toBe('exs-abc'));
+  it('also reads a top-level id', () => expect(parseBlueprintId('{"id":"bp-1"}')).toBe('bp-1'));
   it('returns undefined for anything else', () => {
-    expect(parseBlueprintId('not json')).toBeUndefined();
-    expect(parseBlueprintId('{"id":3}')).toBeUndefined();
+    for (const text of ['not json', 'null', '{"id":3}', '{"data":{"sync":{"id":"exe-def"}}}']) {
+      expect(parseBlueprintId(text), text).toBeUndefined();
+    }
   });
 });
 

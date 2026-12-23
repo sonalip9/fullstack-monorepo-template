@@ -142,7 +142,11 @@ export const repoUrl = (repo: GithubRepo): string =>
 /** Reads the Blueprint ID from `render ea blueprints create --output json`. */
 export function parseBlueprintId(json: string): string | undefined {
   try {
-    const { id } = JSON.parse(json) as { id?: unknown };
+    const output = JSON.parse(json) as {
+      id?: unknown;
+      data?: { blueprint?: { id?: unknown } };
+    } | null;
+    const id = output?.data?.blueprint?.id ?? output?.id;
     return typeof id === 'string' && id ? id : undefined;
   } catch {
     return undefined;

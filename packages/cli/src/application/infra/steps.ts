@@ -234,9 +234,12 @@ function renderSteps(ctx: InfraContext, envs: readonly EnvironmentName[]): Step[
           ['ea', 'blueprints', 'create', '--repo', url, '--branch', 'main', '--output', 'json'],
           { capture: true },
         );
-        const id =
-          parseBlueprintId(created) ??
-          (await c.prompter.ask('Blueprint ID (from the output above)', ''));
+        let id = parseBlueprintId(created);
+        if (!id) {
+          // The output was captured, so show it before asking for the ID in it.
+          c.logger.info(created);
+          id = await c.prompter.ask('Blueprint ID (from the output above)', '');
+        }
         if (!id) throw new Error('No Blueprint ID.');
         await exec(c, 'render', ['ea', 'blueprints', 'plan', id]);
         if (!(await c.prompter.confirm('Approve this plan?', false))) {
