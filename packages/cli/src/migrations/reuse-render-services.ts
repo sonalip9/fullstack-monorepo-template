@@ -78,7 +78,7 @@ const STEP_EDITS = [
 
 export const reuseRenderServices: Migration = {
   id: 'reuse-render-services',
-  version: 'unreleased',
+  version: '0.8.5',
   description: 'Skip the Render Blueprint step when its services already exist',
   async run({ workspace }) {
     if (!(await workspace.exists(DOMAIN)) || !(await workspace.exists(STEPS))) return;

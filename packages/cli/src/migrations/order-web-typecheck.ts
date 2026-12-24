@@ -19,7 +19,7 @@ const CONTENT = `{
 /** `next build` and `next typegen` write the same folder, which failed `pnpm check` at times. */
 export const orderWebTypecheck: Migration = {
   id: 'order-web-typecheck',
-  version: 'unreleased',
+  version: '0.8.5',
   description: 'Run the web typecheck after the web build',
   async run({ workspace }) {
     if (!(await workspace.exists('apps/web/package.json'))) return;

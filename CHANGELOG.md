@@ -1,3 +1,12 @@
+## [0.8.5](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.4...v0.8.5) (2026-12-24)
+
+### Bug Fixes
+
+- **cli:** ask for the Render app and offer a manual secret copy ([d78baf8](https://github.com/sonalip9/fullstack-monorepo-template/commit/d78baf83ed9b333bd5b449b66f4de82610ab8f3b))
+- **cli:** skip the Blueprint step when the services exist ([47ccffa](https://github.com/sonalip9/fullstack-monorepo-template/commit/47ccffa85d47c1c54e0e18cc9e561ec048226354))
+- **cli:** stop doppler printing the secrets it saves ([3ee35d9](https://github.com/sonalip9/fullstack-monorepo-template/commit/3ee35d9c8d4f9c16e059e7ca588bfa1abe1c7993))
+- **web:** run the typecheck after the build ([e0d91ba](https://github.com/sonalip9/fullstack-monorepo-template/commit/e0d91ba781f1c085845d9f80506de6b11990e086))
+
 ## [0.8.4](https://github.com/sonalip9/fullstack-monorepo-template/compare/v0.8.3...v0.8.4) (2026-12-23)
 
 ### Bug Fixes

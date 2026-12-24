@@ -28,7 +28,7 @@ const DOCS = ['README.md', 'infra/README.md'] as const;
 
 export const silenceDopplerSecretsSet: Migration = {
   id: 'silence-doppler-secrets-set',
-  version: 'unreleased',
+  version: '0.8.5',
   description: 'Stop `doppler secrets set` printing the values it saves',
   async run({ workspace }) {
     for (const { path, from, to } of EDITS) {
