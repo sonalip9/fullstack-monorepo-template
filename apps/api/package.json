@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@nestjs/common": "catalog:",
-    "@nestjs/config": "12.1.1",
+    "@nestjs/config": "12.1.2",
     "@nestjs/core": "catalog:",
     "@nestjs/platform-express": "catalog:",
     "@prisma/adapter-pg": "7.10.1",
@@ -28,9 +28,9 @@
     "rxjs": "7.8.2"
   },
   "devDependencies": {
-    "@nestjs/cli": "12.0.15",
+    "@nestjs/cli": "12.1.0",
     "@nestjs/testing": "catalog:",
-    "@swc/core": "1.16.31",
+    "@swc/core": "1.16.32",
     "@template/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/supertest": "7.2.1",
