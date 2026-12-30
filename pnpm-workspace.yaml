@@ -15,10 +15,10 @@ allowBuilds:
 # Shared dependency versions. Reference with "catalog:" instead of repeating
 # a version range in every package.
 catalog:
-  '@nestjs/common': 12.7.3
-  '@nestjs/core': 12.7.3
-  '@nestjs/platform-express': 12.7.3
-  '@nestjs/testing': 12.7.3
+  '@nestjs/common': 12.7.6
+  '@nestjs/core': 12.7.6
+  '@nestjs/platform-express': 12.7.6
+  '@nestjs/testing': 12.7.6
   # One Tamagui version for every @tamagui/* package.
   '@tamagui/core': 3.3.3
   '@types/node': ^26.6.12
@@ -32,5 +32,5 @@ catalog:
   react-native: 0.89.1
   react-native-web: 0.22.0
   typescript: ~6.0.3
-  typescript-eslint: ^8.76.0
+  typescript-eslint: ^8.77.0
   vitest: 5.1.2
